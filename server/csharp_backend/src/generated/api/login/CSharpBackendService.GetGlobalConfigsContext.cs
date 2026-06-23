@@ -1,0 +1,35 @@
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
+
+namespace Generated.CSharpBackend;
+
+using System.Text;
+using QiWa.Common;
+using QiWa.KestrelWrap;
+//using CSharpBackend.Config;
+
+class GetGlobalConfigsContext : ContextBase, QiWa.Common.IResettable, QiWa.KestrelWrap.IRunnable
+{
+    public ReadonlyGetGlobalConfigsRequest Request;
+    public GetGlobalConfigsResponse Response;
+    //todo: 在这里定义业务处理中的局部变量，从而最终做到 0 alloc
+
+    public new void Reset()
+    {
+        base.Reset();
+        Request.Reset();
+        Response.Reset();
+        //todo: 局部变量的 reset 写在这里
+    }
+
+    public async ValueTask<Error> RunAsync()
+    {
+        ref readonly var req = ref Request;
+        ref var rsp = ref Response;
+        // 
+        var cfgBackend = global::CSharpBackend.Config.AppConfig.Configs;
+        ref var cfg = ref cfgBackend.AddminSiteBackend;
+        rsp.Salt = cfg.Salt;
+        rsp.APIPath = cfg.Http.Path;
+        return default;
+    }
+}

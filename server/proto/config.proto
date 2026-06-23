@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package config;
+
+option csharp_namespace = "Generated.Config";
+// option go_package = "github.com/ahfuzhang/flutter_admin_site/server/generated/addmin_site_backend";
+
+// @yaml
+message MysqlConfigs {
+  // @yamlName=dsn
+  string dsn = 1;
+}
+
+// @yaml
+message HttpServer {
+  // @yamlName=path
+  string path = 2;
+}
+
+// @yaml
+message AdminConfig {
+  // @yamlName=name
+  string name = 1;
+
+  // @yamlName=passwd
+  string passwd = 2;
+}
+
+// @yaml
+message AdminSiteBackendConfigs {
+  // @yamlName=salt
+  string salt = 1;
+
+  // @yamlName=http
+  HttpServer http = 2;
+
+  // @yamlName=mysql
+  MysqlConfigs mysql = 3;
+
+  // @yamlName=admin
+  AdminConfig admin = 4;
+
+  // @yamlName=session_timeout_seconds
+  int64 session_timeout_seconds = 6;
+}
+
+// 定义配置文件
+// @yaml
+message Configs {
+  // @yamlName=addmin_site_backend
+  AdminSiteBackendConfigs addmin_site_backend = 1;
+}

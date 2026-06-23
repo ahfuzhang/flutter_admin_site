@@ -1,0 +1,7 @@
+{
+    "cmake.ignoreCMakeListsMissing": true,
+    "files.associations": {
+    "Makefile_*": "makefile",
+    "*.cs.tpl": "csharp"
+  },
+}

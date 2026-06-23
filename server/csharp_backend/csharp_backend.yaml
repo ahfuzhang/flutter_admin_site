@@ -1,0 +1,12 @@
+# server config
+
+addmin_site_backend:
+  salt: "abcd"  # salt for sha256
+  mysql:
+    dsn: "root:root123@tcp(127.0.0.1:3306)/metrics_explorer?charset=utf8mb4&parseTime=True&loc=Local"
+  http:
+    path: "/flutter_admin_site"  # 不能以 `/` 结尾
+  admin:
+    name: admin
+    passwd: "admin"
+  session_timeout_seconds: 3600

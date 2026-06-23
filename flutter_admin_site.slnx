@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/server/">
+    <Project Path="server/csharp_backend/csharp_backend.csproj" />
+    <Project Path="server/generated/config/Config.csproj" />
+  </Folder>
+</Solution>
