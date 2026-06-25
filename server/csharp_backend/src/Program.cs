@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using CmdlineArgs;
 using Metrics;
 using QiWa.DebugUtils;
-using Generated.CSharpBackend;
+//using Generated.CSharpBackend;
 using CSharpBackend.Config;
 
 /// <summary>
@@ -73,26 +73,32 @@ internal static class Program
             Console.Error.WriteLine(configErr.Message);
             Environment.Exit(1);
         }
-        if (!string.IsNullOrEmpty(AppConfig.Configs.AddminSiteBackend.Http.Path))
+        var httpPathPrefix = AppConfig.Configs.AddminSiteBackend.Http.Path;
+        if (!string.IsNullOrEmpty(httpPathPrefix))
         {
             // 指定一个公共前缀
-            CSharpBackendService.PathPrefix = AppConfig.Configs.AddminSiteBackend.Http.Path;
+            //Generated.CSharpBackend.API.V1.Login.Rpc.LoginService.PathPrefix = httpPathPrefix;
+            route.MultiServicesWrapper.PathPrefix = httpPathPrefix;
         }
 
         // 构建 Kestrel Web 应用（端口监听、OpenTelemetry Metrics、路由注册）
         route.Route.options = options;
-        route.Route.HttpCallback = CSharpBackendService.HttpCallback;
+        //route.Route.HttpCallback = Generated.CSharpBackend.API.V1.Login.Rpc.LoginService.HttpCallback;
+        route.Route.HttpCallback = route.MultiServicesWrapper.HttpCallback;
         if (options.GrpcPort.HasValue)
         {
-            route.Route.GrpcCallback = CSharpBackendService.GrpcCallback;
+            throw new Exception("not support grpc protocol this version");
+            //route.Route.GrpcCallback = Generated.CSharpBackend.API.V1.Login.Rpc.LoginService.GrpcCallback;
         }
-        var app = KestrelInit.Build(options, typeof(Program), route.Route.CallbackAsync);
+        var app = KestrelInit.Build(options, typeof(Program), route.Route.CallbackAsync, httpPathPrefix);
         // SnapshotMetricExporter.Singleton 在 KestrelInit.Build 内部 Init 之后才可用
         route.Route.MetricsCallback = SnapshotMetricExporter.Singleton!.HandleMetricsAsync;
         // 把输出 metrics 的方法注册进去
         // todo: 考虑单独一个文件，避免要注册的 counter 太多了
         SnapshotMetricExporter.Singleton!.AddCountersGenerator<QiWa.KestrelWrap.Counters>(QiWa.KestrelWrap.ContextBase.SumCounters);
-        SnapshotMetricExporter.Singleton!.AddCountersGenerator<CSharpBackendServiceCounters>(CSharpBackendService.SumCounters);
+        // 每个 service 都要注册一次
+        SnapshotMetricExporter.Singleton!.AddCountersGenerator<Generated.CSharpBackend.API.V1.Login.Rpc.LoginServiceCounters>(Generated.CSharpBackend.API.V1.Login.Rpc.LoginService.SumCounters);
+        SnapshotMetricExporter.Singleton!.AddCountersGenerator<Generated.CSharpBackend.API.V1.Menu.Rpc.MenuServiceCounters>(Generated.CSharpBackend.API.V1.Menu.Rpc.MenuService.SumCounters);
 
         // Graceful Shutdown
         var cts = new CancellationTokenSource();

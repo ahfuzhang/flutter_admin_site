@@ -8,7 +8,7 @@ public sealed class Route
     public static Func<HttpContext, Task>? MetricsCallback;
     public static volatile bool IsShuttingDown = false;
 
-    [ThreadStatic]
+    // [ThreadStatic]
     public static Int64 MaxConcurrentRequestPerCore = 0;
 
     internal static async Task PingPongAsync(HttpContext ctx, int port)
@@ -30,6 +30,7 @@ public sealed class Route
 
     public static async Task CallbackAsync(HttpContext ctx)
     {
+        // arm64 + thread local，会导致抛出异常
         Interlocked.Increment(ref MaxConcurrentRequestPerCore);  // System.DataMisalignedException: A datatype misalignment was detected in a load or store instruction.
         // MaxConcurrentRequestPerCore++;
         try
@@ -39,7 +40,7 @@ public sealed class Route
                 // 当配置了最大的核数
                 // 也配置了每个核的访问上限
                 // 那么此处实现一个非常简单的过载保护功能
-                if (MaxConcurrentRequestPerCore > options!.MaxConcurrentRequestPerCore.Value)
+                if (MaxConcurrentRequestPerCore/options!.Cores.Value > options!.MaxConcurrentRequestPerCore.Value)
                 {
                     ctx.Response.StatusCode = 503;
                     await ctx.Request.Body.CopyToAsync(Stream.Null, ctx.RequestAborted);  // 消耗掉 body，允许连接复用
@@ -100,7 +101,8 @@ public sealed class Route
         }
         finally
         {
-            Interlocked.Decrement(ref MaxConcurrentRequestPerCore);
+            Interlocked.Decrement(ref MaxConcurrentRequestPerCore);  // System.DataMisalignedException
+            // MaxConcurrentRequestPerCore--;
         }
     }
 }

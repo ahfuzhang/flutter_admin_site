@@ -9,15 +9,32 @@ generate_api_login:
 	mkdir -p ../csharp_backend/src/generated/api/login/ && \
 	hulu generate \
 	  -src=login.proto \
-	  -csharp_out=../csharp_backend/src/generated/api/login/ \
+	  -csharp_out=../csharp_backend/src/generated/api/login/types/ \
 	  -src.csharp_template.dir=../templates/QiWa.rpc/ \
-	  -dst.csharp_template.out_dir=../csharp_backend/src/generated/api/login/
+	  -dst.csharp_template.out_dir=../csharp_backend/src/generated/api/login/rpc/ \
+	  -no.csproj.file
 
-add_package:
+generate_api_menu:
+	mkdir -p ../csharp_backend/src/generated/api/menu/ && \
+	hulu generate \
+	  -src=menu.proto \
+	  -csharp_out=../csharp_backend/src/generated/api/menu/types/ \
+	  -src.csharp_template.dir=../templates/QiWa.rpc/ \
+	  -dst.csharp_template.out_dir=../csharp_backend/src/generated/api/menu/rpc/ \
+	  -no.csproj.file
+
+add_package_login:
 	cd ../csharp_backend/src/generated/api/login/ && \
 	dotnet add package QiWa.framework --version 0.5.0 && \
 	dotnet restore Login.csproj && \
-	dotnet build
+	dotnet build ; rm -fdr ../csharp_backend/src/generated/api/login/bin/ ../csharp_backend/src/generated/api/login/obj/
+
+add_package_menu:
+	cd ../csharp_backend/src/generated/api/menu/ && \
+	dotnet add package QiWa.framework --version 0.5.0 && \
+	dotnet restore Menu.csproj && \
+	dotnet build ; rm -fdr ../csharp_backend/src/generated/api/menu/bin/ ../csharp_backend/src/generated/api/menu/obj/
+
 
 generate_dart:
 	buf generate . --path login.proto

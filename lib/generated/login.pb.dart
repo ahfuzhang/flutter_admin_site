@@ -433,11 +433,17 @@ class CSharpBackendServiceApi {
 
   CSharpBackendServiceApi(this._client);
 
-  /// @path=api/v1/get_global_configs
+  /// @path=/api/v1/get_global_configs
   $async.Future<GetGlobalConfigsResponse> getGlobalConfigs(
           $pb.ClientContext? ctx, GetGlobalConfigsRequest request) =>
       _client.invoke<GetGlobalConfigsResponse>(ctx, 'CSharpBackendService',
           'GetGlobalConfigs', request, GetGlobalConfigsResponse());
+
+  /// @path=/api/v1/login
+  $async.Future<LoginResponse> login(
+          $pb.ClientContext? ctx, LoginRequest request) =>
+      _client.invoke<LoginResponse>(
+          ctx, 'CSharpBackendService', 'Login', request, LoginResponse());
 }
 
 const $core.bool _omitFieldNames =

@@ -7,11 +7,11 @@
 	release_server_linux_amd64 release_server_linux_arm64
 
 # ── macOS 客户端 ─────────────────────────────────────────────────────────────
-build:
+build_macos:
 	flutter build macos
 
 
-run:
+run_macos:
 	flutter run -d macos
 
 # ── Web 前端 ─────────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package csharp_backend;
 
-option csharp_namespace = "Generated.CSharpBackend";
+option csharp_namespace = "Generated.CSharpBackend.API.V1.Login";
 //option go_package = "github.com/ahfuzhang/MetricsExplorer/server/generated/metrics_explorer";
 
 message GetGlobalConfigsRequest {
@@ -37,9 +37,15 @@ message LogoutResponse {
   string message = 2;
 }
 
-service CSharpBackendService {
+service LoginService {
   // @path=/api/v1/get_global_configs
   rpc GetGlobalConfigs(GetGlobalConfigsRequest) returns (GetGlobalConfigsResponse) {}
+
+  // @path=/api/v1/login
+  rpc Login(LoginRequest) returns (LoginResponse) {}
+
+  // @path=/api/v1/logout
+  rpc Logout(LogoutRequest) returns (LogoutResponse) {}
 }
 
 // message AddUserRequest {

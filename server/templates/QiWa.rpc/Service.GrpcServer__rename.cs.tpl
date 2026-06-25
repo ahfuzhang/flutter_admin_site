@@ -1,6 +1,6 @@
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace {{.CsharpNamespace}};
+namespace {{.CsharpNamespace}}.Rpc;
 
 using System.Diagnostics;
 using Microsoft.AspNetCore.Http;
@@ -10,6 +10,8 @@ using QiWa.Common;
 using QiWa.ConsoleLogger;
 using QiWa.KestrelWrap;
 using QiWa.Metrics;
+
+using {{.CsharpNamespace}};
 
 public partial class {{.ServiceName}}  // 这里是 service 的名字
 {

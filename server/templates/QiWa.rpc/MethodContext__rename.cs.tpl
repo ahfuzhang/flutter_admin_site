@@ -1,10 +1,12 @@
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace {{.CsharpNamespace}};
+namespace {{.CsharpNamespace}}.Rpc;
 
 using System.Text;
 using QiWa.Common;
 using QiWa.KestrelWrap;
+
+using {{.CsharpNamespace}};
 
 class {{.MethodName}}Context : ContextBase, QiWa.Common.IResettable, QiWa.KestrelWrap.IRunnable
 {

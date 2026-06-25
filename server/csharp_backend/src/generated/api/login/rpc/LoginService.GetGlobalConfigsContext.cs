@@ -1,11 +1,12 @@
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace Generated.CSharpBackend;
+namespace Generated.CSharpBackend.API.V1.Login.Rpc;
 
 using System.Text;
 using QiWa.Common;
 using QiWa.KestrelWrap;
-//using CSharpBackend.Config;
+
+using Generated.CSharpBackend.API.V1.Login;
 
 class GetGlobalConfigsContext : ContextBase, QiWa.Common.IResettable, QiWa.KestrelWrap.IRunnable
 {

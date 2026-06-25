@@ -1,20 +1,26 @@
 namespace CSharpBackend;
 
 using System.Collections.Concurrent;
+using System.Reflection;
 using CmdlineArgs;
 using Metrics;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Primitives;
 
 /// <summary>
 /// 负责构建并配置 Kestrel WebApplication，包括端口监听、OpenTelemetry Metrics 和路由注册。
 /// </summary>
 internal static class KestrelInit
 {
+    private const string FlutterWebResourcePrefix = "flutter_web/";
+
     /// <summary>
     /// 构建并配置 WebApplication。
     /// </summary>
@@ -23,7 +29,7 @@ internal static class KestrelInit
     /// <param name="grpcPort">gRPC 监听端口（可选，基于 HTTP/2）。</param>
     /// <param name="callback">Task HandleAsync(HttpContext context)</param>
     /// <returns>已注册路由、尚未启动的 WebApplication 实例。</returns>
-    public static WebApplication Build(ServerCommandLineOptions options, System.Type res, Func<HttpContext, Task> callback)
+    public static WebApplication Build(ServerCommandLineOptions options, System.Type res, Func<HttpContext, Task> callback, string? staticFilePathPrefix = null)
     {
         var builder = WebApplication.CreateBuilder();
 
@@ -101,12 +107,14 @@ internal static class KestrelInit
 
         var app = builder.Build();
 
+        // 启用响应压缩中间件（需在静态文件和路由之前）
+        app.UseResponseCompression();
+
+        UseFlutterWebStaticFiles(app, options, res.Assembly, staticFilePathPrefix);
+
         // 必须显式调用，避免 macOS 下 WebApplication 自动插入时机偏后，
         // 导致 fallback 中间件里 ctx.GetEndpoint() 始终为 null，/healthz 返回 404。
         app.UseRouting();
-
-        // 启用响应压缩中间件（需在路由之前）
-        app.UseResponseCompression();
 
         // 注册路由
         // /metrics - 自定义 Prometheus 格式输出，由 SnapshotMetricExporter 定期刷新
@@ -163,5 +171,201 @@ internal static class KestrelInit
         app.MapFallback(callback);
 
         return app;
+    }
+
+    private static void UseFlutterWebStaticFiles(WebApplication app, ServerCommandLineOptions options, Assembly resourceAssembly, string? staticFilePathPrefix)
+    {
+        if (resourceAssembly.GetManifestResourceInfo($"{FlutterWebResourcePrefix}index.html") == null)
+        {
+            Console.WriteLine($"embedded flutter web static files not found: {resourceAssembly.GetName().Name}/{FlutterWebResourcePrefix}");
+            return;
+        }
+
+        var requestPath = NormalizeStaticFilePathPrefix(staticFilePathPrefix);
+        var fileProvider = new EmbeddedFlutterWebFileProvider(resourceAssembly, FlutterWebResourcePrefix);
+        var mountPath = requestPath.HasValue ? requestPath.Value! : "/";
+        Console.WriteLine($"serve embedded flutter web static files: {resourceAssembly.GetName().Name}/{FlutterWebResourcePrefix} -> {mountPath}");
+
+        app.UseWhen(
+            ctx => IsStaticFilePort(ctx, options) && IsStaticFileMethod(ctx) && IsUnderStaticFilePrefix(ctx.Request.Path, requestPath),
+            branch =>
+            {
+                branch.Use((ctx, next) =>
+                {
+                    if (IsStaticFilePrefixRoot(ctx.Request.Path, requestPath))
+                    {
+                        ctx.Request.Path = new PathString(requestPath.HasValue
+                            ? $"{requestPath.Value}/index.html"
+                            : "/index.html");
+                    }
+                    return next(ctx);
+                });
+
+                branch.UseDefaultFiles(new DefaultFilesOptions
+                {
+                    FileProvider = fileProvider,
+                    RequestPath = requestPath,
+                });
+                branch.UseStaticFiles(new StaticFileOptions
+                {
+                    FileProvider = fileProvider,
+                    RequestPath = requestPath,
+                });
+            });
+    }
+
+    private static PathString NormalizeStaticFilePathPrefix(string? staticFilePathPrefix)
+    {
+        if (string.IsNullOrWhiteSpace(staticFilePathPrefix) || staticFilePathPrefix == "/")
+        {
+            return PathString.Empty;
+        }
+
+        var prefix = staticFilePathPrefix.Trim();
+        if (!prefix.StartsWith('/'))
+        {
+            prefix = "/" + prefix;
+        }
+        return new PathString(prefix.TrimEnd('/'));
+    }
+
+    private static bool IsStaticFilePort(HttpContext ctx, ServerCommandLineOptions options)
+    {
+        if (ctx.Connection.LocalPort == options.Http1Port)
+        {
+            return true;
+        }
+        return options.Http2Port.HasValue && ctx.Connection.LocalPort == options.Http2Port.Value;
+    }
+
+    private static bool IsStaticFileMethod(HttpContext ctx)
+    {
+        return HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method);
+    }
+
+    private static bool IsUnderStaticFilePrefix(PathString requestPath, PathString requestPathPrefix)
+    {
+        return !requestPathPrefix.HasValue || requestPath.StartsWithSegments(requestPathPrefix);
+    }
+
+    private static bool IsStaticFilePrefixRoot(PathString requestPath, PathString requestPathPrefix)
+    {
+        if (!requestPathPrefix.HasValue)
+        {
+            return requestPath == "/" || !requestPath.HasValue;
+        }
+        if (requestPath.Equals(requestPathPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var prefixWithSlash = requestPathPrefix.Value!.EndsWith('/')
+            ? requestPathPrefix.Value
+            : requestPathPrefix.Value + "/";
+        return requestPath.Equals(new PathString(prefixWithSlash), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private sealed class EmbeddedFlutterWebFileProvider : IFileProvider
+    {
+        private readonly Assembly assembly;
+        private readonly string resourcePrefix;
+        private readonly DateTimeOffset lastModified;
+
+        public EmbeddedFlutterWebFileProvider(Assembly assembly, string resourcePrefix)
+        {
+            this.assembly = assembly;
+            this.resourcePrefix = resourcePrefix;
+            lastModified = GetAssemblyLastModified(assembly);
+        }
+
+        public IDirectoryContents GetDirectoryContents(string subpath)
+        {
+            return NotFoundDirectoryContents.Singleton;
+        }
+
+        public IFileInfo GetFileInfo(string subpath)
+        {
+            var resourceName = GetResourceName(subpath);
+            if (resourceName == null || assembly.GetManifestResourceInfo(resourceName) == null)
+            {
+                return new NotFoundFileInfo(Path.GetFileName(subpath));
+            }
+
+            return new EmbeddedFlutterWebFileInfo(assembly, resourceName, Path.GetFileName(subpath), lastModified);
+        }
+
+        public IChangeToken Watch(string filter)
+        {
+            return NullChangeToken.Singleton;
+        }
+
+        private string? GetResourceName(string subpath)
+        {
+            if (string.IsNullOrWhiteSpace(subpath))
+            {
+                return null;
+            }
+
+            var relativePath = subpath.Replace('\\', '/').TrimStart('/');
+            if (relativePath.Length == 0 || relativePath.Contains("..", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            return resourcePrefix + relativePath;
+        }
+
+        private static DateTimeOffset GetAssemblyLastModified(Assembly assembly)
+        {
+            var location = assembly.Location;
+            if (!string.IsNullOrEmpty(location) && File.Exists(location))
+            {
+                return File.GetLastWriteTimeUtc(location);
+            }
+            return DateTimeOffset.UtcNow;
+        }
+    }
+
+    private sealed class EmbeddedFlutterWebFileInfo : IFileInfo
+    {
+        private readonly Assembly assembly;
+        private readonly string resourceName;
+
+        public EmbeddedFlutterWebFileInfo(Assembly assembly, string resourceName, string name, DateTimeOffset lastModified)
+        {
+            this.assembly = assembly;
+            this.resourceName = resourceName;
+            Name = name;
+            LastModified = lastModified;
+            Length = GetLength();
+        }
+
+        public bool Exists => true;
+
+        public long Length { get; }
+
+        public string? PhysicalPath => null;
+
+        public string Name { get; }
+
+        public DateTimeOffset LastModified { get; }
+
+        public bool IsDirectory => false;
+
+        public Stream CreateReadStream()
+        {
+            var stream = assembly.GetManifestResourceStream(resourceName);
+            if (stream == null)
+            {
+                throw new FileNotFoundException($"embedded resource not found: {resourceName}", resourceName);
+            }
+            return stream;
+        }
+
+        private long GetLength()
+        {
+            using var stream = CreateReadStream();
+            return stream.Length;
+        }
     }
 }

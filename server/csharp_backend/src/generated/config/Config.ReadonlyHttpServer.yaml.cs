@@ -49,6 +49,42 @@ public partial struct ReadonlyHttpServer
             return _v.Slice(_s);
         }
 
+        static ReadOnlySpan<byte> _stripInlineComment(ReadOnlySpan<byte> _v)
+        {
+            if (_v.Length == 0) return _v;
+            if (_v[0] == (byte)'"')
+            {
+                int _qi = 1;
+                while (_qi < _v.Length)
+                {
+                    if (_v[_qi] == (byte)'\\') { _qi += 2; continue; }
+                    if (_v[_qi] == (byte)'"') { _qi++; break; }
+                    _qi++;
+                }
+                return _v.Slice(0, _qi);
+            }
+            if (_v[0] == (byte)'\'')
+            {
+                int _qi = 1;
+                while (_qi < _v.Length)
+                {
+                    if (_v[_qi] == (byte)'\'') { _qi++; break; }
+                    _qi++;
+                }
+                return _v.Slice(0, _qi);
+            }
+            for (int _ci = 1; _ci < _v.Length; _ci++)
+            {
+                if (_v[_ci] == (byte)'#' && (_v[_ci - 1] == (byte)' ' || _v[_ci - 1] == (byte)'\t'))
+                {
+                    int _end = _ci - 1;
+                    while (_end > 0 && (_v[_end - 1] == (byte)' ' || _v[_end - 1] == (byte)'\t')) _end--;
+                    return _v.Slice(0, _end);
+                }
+            }
+            return _v;
+        }
+
         static void _splitLines(ReadOnlySpan<byte> _bytes, List<int> _starts, List<int> _ends)
         {
             _starts.Clear();
@@ -231,7 +267,7 @@ public partial struct ReadonlyHttpServer
             int _colonPos = _trimmed.IndexOf((byte)':');
             if (_colonPos < 0) continue;
             ReadOnlySpan<byte> _key = _trimmed.Slice(0, _colonPos);
-            ReadOnlySpan<byte> _valBytes = _trimSpace(_trimmed.Slice(_colonPos + 1));
+            ReadOnlySpan<byte> _valBytes = _stripInlineComment(_trimSpace(_trimmed.Slice(_colonPos + 1)));
 
 
             if (_key.SequenceEqual(Encoding.UTF8.GetBytes(_HttpServer_YamlKeys.Path)))

@@ -1,126 +1,21 @@
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace Generated.CSharpBackend;
+namespace Generated.CSharpBackend.API.V1.Menu.Rpc;
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.ObjectPool;
 using QiWa.Common;
 using QiWa.ConsoleLogger;
 using QiWa.KestrelWrap;
 using QiWa.Metrics;
 
-public class APICounters : QiWa.Metrics.IMetricFormatter
+using Generated.CSharpBackend.API.V1.Menu;
+
+public partial class MenuService  // 这里是 service 的名字
 {
-    public APICounters(string service, string method)
-    {
-        _service = service;
-        _method = method;
-        Latency.MetricName = "api_latency_us";
-        Latency.Labels = $"service=\"{service}\",method=\"{method}\"";
-    }
-
-    internal readonly string _service;
-    internal readonly string _method;
-
-    public UInt64 RequestTotal;
-    public UInt64 DecodeErrorsTotal;
-    public UInt64 ExceptionsTotal;
-    public UInt64 LogicErrorsTotal;
-    public UInt64 InternalErrorsTotal;
-    public LatencyHistogram Latency;
-
-    public void ToPrometheusText(ref RentedBuffer buf)
-    {
-        ToPrometheusTextForOne(ref buf, "http_request_total"u8, RequestTotal);
-        ToPrometheusTextForError(ref buf, "decode"u8, DecodeErrorsTotal);
-        ToPrometheusTextForError(ref buf, "exception"u8, ExceptionsTotal);
-        ToPrometheusTextForError(ref buf, "logic error"u8, LogicErrorsTotal);
-        ToPrometheusTextForError(ref buf, "internal error"u8, InternalErrorsTotal);
-        Latency.ToPrometheusText(ref buf);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ToPrometheusTextForOne(ref RentedBuffer buf, ReadOnlySpan<byte> name, UInt64 value)
-    {
-        buf.Append(name);
-        buf.Append("{service=\""u8);
-        buf.Append(_service);
-        buf.Append("\",method=\""u8);
-        buf.Append(_method);
-        buf.Append("\"} "u8);
-        buf.Append(value);
-        buf.Append((byte)'\n');
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ToPrometheusTextForError(ref RentedBuffer buf, ReadOnlySpan<byte> errType, UInt64 value)
-    {
-        buf.Append("errors_total{service=\""u8);
-        buf.Append(_service);
-        buf.Append("\",method=\""u8);
-        buf.Append(_method);
-        buf.Append("\",error_type=\""u8);
-        buf.Append(errType);
-        buf.Append("\"} "u8);
-        buf.Append(value);
-        buf.Append((byte)'\n');
-    }
-
-    public void Sum(APICounters dst)
-    {
-        Interlocked.Add(ref dst.RequestTotal, this.RequestTotal);
-        Interlocked.Add(ref dst.DecodeErrorsTotal, this.DecodeErrorsTotal);
-        Interlocked.Add(ref dst.ExceptionsTotal, this.ExceptionsTotal);
-        Interlocked.Add(ref dst.LogicErrorsTotal, this.LogicErrorsTotal);
-        Interlocked.Add(ref dst.InternalErrorsTotal, this.InternalErrorsTotal);
-        Latency.Sum(ref dst.Latency);
-    }
-}
-
-public class CSharpBackendServiceCounters : QiWa.Metrics.IMetricFormatter
-{
-
-    public APICounters GetGlobalConfigs = new APICounters("CSharpBackendService", "GetGlobalConfigs");
-
-    public void ToPrometheusText(ref RentedBuffer buf)
-    {
-        GetGlobalConfigs.ToPrometheusText(ref buf);
-    }
-
-    public void Sum(CSharpBackendServiceCounters dst)
-    {
-        GetGlobalConfigs.Sum(dst.GetGlobalConfigs);
-    }
-}
-
-public partial class CSharpBackendService // 这里是 service 的名字
-{
-    internal static readonly DefaultObjectPool<GetGlobalConfigsContext> GetGlobalConfigsContextPool = new DefaultObjectPool<GetGlobalConfigsContext>(
-        new ContextObjectPolicy<GetGlobalConfigsContext>(),
-        maximumRetained: ServerConfig.MaxCocurrentCount
-    );
-
-    // ThreadLocal
-    internal static readonly ThreadLocal<CSharpBackendServiceCounters> _threadLocal =
-        new ThreadLocal<CSharpBackendServiceCounters>(() => new CSharpBackendServiceCounters(), trackAllValues: true);
-    public static CSharpBackendServiceCounters Counters => _threadLocal.Value!;
-
-    public static CSharpBackendServiceCounters SumCounters(CSharpBackendServiceCounters? dst)
-    {
-        if (dst == null)
-        {
-            dst = new CSharpBackendServiceCounters();
-        }
-        foreach (CSharpBackendServiceCounters c in _threadLocal.Values)
-        {
-            c.Sum(dst);
-        }
-        return dst;
-    }
-
-    public static async ValueTask<(byte[]?, Error)> CallMethod<TMethodContext, TReadonlyMethodRequest>(
+    public static async ValueTask<(byte[]?, Error)> CallGrpcMethod<TMethodContext, TReadonlyMethodRequest>(
         HttpContext context,
         TMethodContext ctx,
         APICounters counters,
@@ -137,7 +32,7 @@ public partial class CSharpBackendService // 这里是 service 的名字
             ThreadLocalLogger.Current.Warn(
                 Field.String("path"u8, context.Request.Path.Value ?? ""),
                 Field.String("method"u8, context.Request.Method),
-                Field.String("protocol"u8, context.Request.Protocol),
+                Field.Utf8String("protocol"u8, "grpc"u8),
                 Field.String("ContentType"u8, context.Request.ContentType ?? ""),
                 Field.String(
                     (context.Request.HttpContext.Connection.RemoteIpAddress?.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
@@ -150,6 +45,7 @@ public partial class CSharpBackendService // 这里是 service 的名字
             Interlocked.Increment(ref counters.InternalErrorsTotal);
             return (null, err);
         }
+        ctx.IsGrpc = true;
         // read http post body
         err = await ctx.ReadRequestAsync().ConfigureAwait(true);
         if (err.Err())
@@ -164,9 +60,9 @@ public partial class CSharpBackendService // 这里是 service 的名字
             Interlocked.Increment(ref counters.InternalErrorsTotal);
             return (null, err);
         }
-        // 解压缩
+        // 解析 grpc header，并解压缩
         byte[]? reqRequest;
-        (reqRequest, err) = ctx.Decompress();
+        (reqRequest, err) = ctx.ParseGrpc();
         if (err.Err())
         {
             // 打日志
@@ -223,12 +119,25 @@ public partial class CSharpBackendService // 这里是 service 的名字
             );
             // 数据上报
             Interlocked.Increment(ref counters.LogicErrorsTotal);
-            context.Response.StatusCode = 500;
+
+            var trailersForErr = context.Features.Get<IHttpResponseTrailersFeature>();
+            if (trailersForErr != null)
+            {
+                context.Response.StatusCode = 200;
+                // see: grpc-dotnet_v2.71.0/src/Grpc.Core.Api/StatusCode.cs
+                // code 13: inernal error
+                trailersForErr.Trailers.Append("grpc-status", err.Code.ToString());
+                trailersForErr.Trailers.Append("grpc-message", err.Message);
+            }
+            else
+            {
+                context.Response.StatusCode = 500;
+            }
             return (null, err);
         }
-        byte[]? responseBytes;
         // 响应
-        (responseBytes, err) = encode();
+        // 这时候，responseBytes 中，已经填充好了 5 字节的 grpc 头部
+        (byte[]? responseBytes, err) = encode();
         if (err.Err())
         {
             // 打日志
@@ -243,13 +152,8 @@ public partial class CSharpBackendService // 这里是 service 的名字
         return (responseBytes, default);
     }
 
-    public static string? PathPrefix;
-
-    public static async Task HttpCallback(HttpContext context)
+    public static async Task GrpcCallback(HttpContext context)
     {
-        ThreadLocalLogger.Current.Info(
-            Field.String("http_path"u8, context.Request.Path)
-        );
         long startTimer = Stopwatch.GetTimestamp();
         using var defer = new QiWa.Helper.ScopeGuard(() =>
         {
@@ -257,7 +161,7 @@ public partial class CSharpBackendService // 这里是 service 的名字
             //上报处理时间
         });
         Interlocked.Increment(ref ContextBase.Counters.HttpRequestTotal);
-        Error err = ContextBase.Validate(context);
+        Error err = ContextBase.GrpcValidate(context);
         if (err.Err())
         {
             // 打日志
@@ -279,41 +183,30 @@ public partial class CSharpBackendService // 这里是 service 的名字
         }
         // 判断请求路径
         byte[]? responseBytes;
-        string path = context.Request.Path;
-        if (!string.IsNullOrEmpty(PathPrefix) && path.StartsWith(PathPrefix))
+        switch (context.Request.Path)
         {
-            path = path.Substring(PathPrefix.Length);
-            ThreadLocalLogger.Current.Info(Field.String("path"u8, path));
-        }
-        ThreadLocalLogger.Current.Info(
-            Field.String("path"u8, path),
-            Field.String("http_path"u8, context.Request.Path)
-        );
-        switch (path)
-        {
-            case "/CSharpBackendService/GetGlobalConfigs":
-            case "/api/v1/get_global_configs":
+            case "/csharp_backend.MenuService/AddMenu":
                 {
-                    Interlocked.Increment(ref Counters.GetGlobalConfigs.RequestTotal);
-                    GetGlobalConfigsContext ctx = GetGlobalConfigsContextPool.Get();
+                    Interlocked.Increment(ref Counters.AddMenu.RequestTotal);
+                    AddMenuContext ctx = AddMenuContextPool.Get();
                     using var _ = new QiWa.Helper.ScopeGuard(() =>
                     {
-                        GetGlobalConfigsContextPool.Return(ctx);
+                        AddMenuContextPool.Return(ctx);
                         //todo: 上报处理时间
                     });
-                    (responseBytes, err) = await CallMethod<GetGlobalConfigsContext, ReadonlyGetGlobalConfigsRequest>(
+                    (responseBytes, err) = await CallGrpcMethod<AddMenuContext, ReadonlyAddMenuRequest>(
                         context,
                         ctx,
-                        Counters.GetGlobalConfigs,
+                        Counters.AddMenu,
                         (byte[] reqRequest) =>
                         {
-                            return ctx.Decode<ReadonlyGetGlobalConfigsRequest>(reqRequest, ref ctx.Request);
+                            return ctx.Decode<ReadonlyAddMenuRequest>(reqRequest, ref ctx.Request);
                         },
                         () =>
                         {
-                            return ctx.Encode<GetGlobalConfigsResponse>(ref ctx.Response);
+                            return ctx.Encode<AddMenuResponse>(ref ctx.Response);
                         }
-                    );
+                    ).ConfigureAwait(true);
                     if (err.Err())
                     {
                         return;
@@ -330,6 +223,7 @@ public partial class CSharpBackendService // 这里是 service 的名字
         }
         // 输出
         context.Response.StatusCode = 200;
+        // context.Response.ContentType = "application/grpc+proto";
         try
         {
             // ??? 网络发送的时间，是否需要记录
@@ -352,6 +246,13 @@ public partial class CSharpBackendService // 这里是 service 的名字
             Interlocked.Increment(ref ContextBase.Counters.SendErrorsTotal);
             return;
         }
+        var trailers = context.Features.Get<IHttpResponseTrailersFeature>();
+        if (trailers != null)
+        {
+            trailers.Trailers.Append("grpc-status", "0");
+            trailers.Trailers.Append("grpc-message", "");
+        }
+
         // todo: 拦截器调用
     }
 }

@@ -35,6 +35,11 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.5
+  http: ^1.2.0
+  protobuf: ^6.0.0
+  zstandard: ^1.5.0
+  archive: ^4.0.9
+  crypto: ^3.0.6
 
 dev_dependencies:
   flutter_test:

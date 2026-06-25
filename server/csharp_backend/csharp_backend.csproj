@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>csharp_backend</AssemblyName>
     <RootNamespace>DemoServer</RootNamespace>
+    <FlutterWebDistDir>$(MSBuildProjectDirectory)/../../build/web/</FlutterWebDistDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,6 +22,12 @@
     <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.15.0" />    
     <PackageReference Include="OpenTelemetry.Instrumentation.EventCounters" Version="1.15.1-alpha.1" />
 
+  </ItemGroup>
+  <ItemGroup Condition="Exists('$(FlutterWebDistDir)index.html')">
+    <EmbeddedResource Include="$(FlutterWebDistDir)**/*">
+      <Link>flutter_web/%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <LogicalName>flutter_web/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
   <!-- <ItemGroup>
     <ProjectReference Include="../generated/api/login/Login.csproj" />

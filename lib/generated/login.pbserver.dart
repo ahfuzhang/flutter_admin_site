@@ -23,11 +23,15 @@ export 'login.pb.dart';
 abstract class CSharpBackendServiceBase extends $pb.GeneratedService {
   $async.Future<$0.GetGlobalConfigsResponse> getGlobalConfigs(
       $pb.ServerContext ctx, $0.GetGlobalConfigsRequest request);
+  $async.Future<$0.LoginResponse> login(
+      $pb.ServerContext ctx, $0.LoginRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
       case 'GetGlobalConfigs':
         return $0.GetGlobalConfigsRequest();
+      case 'Login':
+        return $0.LoginRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -38,6 +42,8 @@ abstract class CSharpBackendServiceBase extends $pb.GeneratedService {
     switch (methodName) {
       case 'GetGlobalConfigs':
         return getGlobalConfigs(ctx, request as $0.GetGlobalConfigsRequest);
+      case 'Login':
+        return login(ctx, request as $0.LoginRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

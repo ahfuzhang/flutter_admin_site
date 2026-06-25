@@ -110,6 +110,12 @@ const $core.Map<$core.String, $core.dynamic> CSharpBackendServiceBase$json = {
       '3': '.csharp_backend.GetGlobalConfigsResponse',
       '4': {}
     },
+    {
+      '1': 'Login',
+      '2': '.csharp_backend.LoginRequest',
+      '3': '.csharp_backend.LoginResponse',
+      '4': {}
+    },
   ],
 };
 
@@ -118,10 +124,13 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
     CSharpBackendServiceBase$messageJson = {
   '.csharp_backend.GetGlobalConfigsRequest': GetGlobalConfigsRequest$json,
   '.csharp_backend.GetGlobalConfigsResponse': GetGlobalConfigsResponse$json,
+  '.csharp_backend.LoginRequest': LoginRequest$json,
+  '.csharp_backend.LoginResponse': LoginResponse$json,
 };
 
 /// Descriptor for `CSharpBackendService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
 final $typed_data.Uint8List cSharpBackendServiceDescriptor = $convert.base64Decode(
     'ChRDU2hhcnBCYWNrZW5kU2VydmljZRJnChBHZXRHbG9iYWxDb25maWdzEicuY3NoYXJwX2JhY2'
     'tlbmQuR2V0R2xvYmFsQ29uZmlnc1JlcXVlc3QaKC5jc2hhcnBfYmFja2VuZC5HZXRHbG9iYWxD'
-    'b25maWdzUmVzcG9uc2UiAA==');
+    'b25maWdzUmVzcG9uc2UiABJGCgVMb2dpbhIcLmNzaGFycF9iYWNrZW5kLkxvZ2luUmVxdWVzdB'
+    'odLmNzaGFycF9iYWNrZW5kLkxvZ2luUmVzcG9uc2UiAA==');

@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package csharp_backend;
+
+option csharp_namespace = "Generated.CSharpBackend.API.V1.Menu";
+
+message AddMenuRequest {
+  string session_id = 1;
+}
+
+message AddMenuResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+service MenuService {
+  // @path=/api/v1/add_menu
+  rpc AddMenu(AddMenuRequest) returns (AddMenuResponse) {}
+}
