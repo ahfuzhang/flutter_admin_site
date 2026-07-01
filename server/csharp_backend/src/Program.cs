@@ -73,6 +73,22 @@ internal static class Program
             Console.Error.WriteLine(configErr.Message);
             Environment.Exit(1);
         }
+        // 初始化数据库
+        Error err1 = CSharpBackend.Global.MySqlDb.InitMysql();
+        if (err1.Err())
+        {
+            Console.Error.WriteLine($"init mysql error:{err1.Code}, {err1.Message}");
+            Environment.Exit(1);
+        }
+        var dsn = AppConfig.Configs.AddminSiteBackend.Mysql.Dsn;
+        var limit = AppConfig.Configs.AddminSiteBackend.Mysql.Limit;
+        err1 = await CSharpBackend.Global.DbPool.Init(dsn, (int)limit);
+        if (err1.Err())
+        {
+            Console.Error.WriteLine($"init mysql pool error:{err1.Code}, {err1.Message}");
+            Environment.Exit(1);
+        }
+        // 初始化 http
         var httpPathPrefix = AppConfig.Configs.AddminSiteBackend.Http.Path;
         if (!string.IsNullOrEmpty(httpPathPrefix))
         {

@@ -29,8 +29,8 @@ class {{.MethodName}}Context : ContextBase, QiWa.Common.IResettable, QiWa.Kestre
 
     public async ValueTask<Error> RunAsync()
     {
-        ref readonly var req = ref Request;
-        ref var rsp = ref Response;
+        ref readonly var req = ref Request;  // ref var 不能跨越 async 方法中的 await 边界使用。
+        ref var rsp = ref Response;          // ref var 不能跨越 async 方法中的 await 边界使用。
         // todo: write your bussiness logic code here
         rsp.Code = 0;
         var buf = new RentedBuffer(1024);  // bad case, should move to class memeber

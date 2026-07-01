@@ -213,6 +213,90 @@ public partial class MenuService  // 这里是 service 的名字
                     }
                 }
                 break;
+            case "/csharp_backend.MenuService/ListMenu":
+                {
+                    Interlocked.Increment(ref Counters.ListMenu.RequestTotal);
+                    ListMenuContext ctx = ListMenuContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        ListMenuContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallGrpcMethod<ListMenuContext, ReadonlyListMenuRequest>(
+                        context,
+                        ctx,
+                        Counters.ListMenu,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyListMenuRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<ListMenuResponse>(ref ctx.Response);
+                        }
+                    ).ConfigureAwait(true);
+                    if (err.Err())
+                    {
+                        return;
+                    }
+                }
+                break;
+            case "/csharp_backend.MenuService/RemoveMenu":
+                {
+                    Interlocked.Increment(ref Counters.RemoveMenu.RequestTotal);
+                    RemoveMenuContext ctx = RemoveMenuContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        RemoveMenuContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallGrpcMethod<RemoveMenuContext, ReadonlyRemoveMenuRequest>(
+                        context,
+                        ctx,
+                        Counters.RemoveMenu,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyRemoveMenuRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<RemoveMenuResponse>(ref ctx.Response);
+                        }
+                    ).ConfigureAwait(true);
+                    if (err.Err())
+                    {
+                        return;
+                    }
+                }
+                break;
+            case "/csharp_backend.MenuService/LoadMenuTree":
+                {
+                    Interlocked.Increment(ref Counters.LoadMenuTree.RequestTotal);
+                    LoadMenuTreeContext ctx = LoadMenuTreeContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        LoadMenuTreeContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallGrpcMethod<LoadMenuTreeContext, ReadonlyLoadMenuTreeRequest>(
+                        context,
+                        ctx,
+                        Counters.LoadMenuTree,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyLoadMenuTreeRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<LoadMenuTreeResponse>(ref ctx.Response);
+                        }
+                    ).ConfigureAwait(true);
+                    if (err.Err())
+                    {
+                        return;
+                    }
+                }
+                break;
             default:
                 // 多个 service 如何处理?
                 context.Response.StatusCode = 404;

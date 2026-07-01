@@ -9,6 +9,7 @@ option csharp_namespace = "Generated.Config";
 message MysqlConfigs {
   // @yamlName=dsn
   string dsn = 1;
+  int32 limit = 2;
 }
 
 // @yaml

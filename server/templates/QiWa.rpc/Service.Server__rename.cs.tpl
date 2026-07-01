@@ -217,7 +217,8 @@ public partial class {{.ServiceName}} // 这里是 service 的名字
             // 打日志
             ctx.L!.Warn(
                 Field.Int64("error_code"u8, 65535),
-                Field.String("message"u8, ex.Message)
+                Field.String("message"u8, ex.Message),
+                Field.String("stack_trace"u8, ex.StackTrace ?? "")
             );
             // 数据上报
             Interlocked.Increment(ref counters.ExceptionsTotal);

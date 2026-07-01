@@ -428,22 +428,28 @@ class LogoutResponse extends $pb.GeneratedMessage {
   void clearMessage() => $_clearField(2);
 }
 
-class CSharpBackendServiceApi {
+class LoginServiceApi {
   final $pb.RpcClient _client;
 
-  CSharpBackendServiceApi(this._client);
+  LoginServiceApi(this._client);
 
   /// @path=/api/v1/get_global_configs
   $async.Future<GetGlobalConfigsResponse> getGlobalConfigs(
           $pb.ClientContext? ctx, GetGlobalConfigsRequest request) =>
-      _client.invoke<GetGlobalConfigsResponse>(ctx, 'CSharpBackendService',
+      _client.invoke<GetGlobalConfigsResponse>(ctx, 'LoginService',
           'GetGlobalConfigs', request, GetGlobalConfigsResponse());
 
   /// @path=/api/v1/login
   $async.Future<LoginResponse> login(
           $pb.ClientContext? ctx, LoginRequest request) =>
       _client.invoke<LoginResponse>(
-          ctx, 'CSharpBackendService', 'Login', request, LoginResponse());
+          ctx, 'LoginService', 'Login', request, LoginResponse());
+
+  /// @path=/api/v1/logout
+  $async.Future<LogoutResponse> logout(
+          $pb.ClientContext? ctx, LogoutRequest request) =>
+      _client.invoke<LogoutResponse>(
+          ctx, 'LoginService', 'Logout', request, LogoutResponse());
 }
 
 const $core.bool _omitFieldNames =

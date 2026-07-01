@@ -24,6 +24,8 @@ public partial struct ReadonlyAddMenuRequest : IResettable, IDecoder
 {
     [JsonPropertyName("session_id")]
     public string SessionId;
+    [JsonPropertyName("menu")]
+    public ReadonlyMenu Menu;
 
     // ── FromProtobuf ─────────────────────────────────────────────────────────
 
@@ -48,6 +50,16 @@ public partial struct ReadonlyAddMenuRequest : IResettable, IDecoder
                         _pos += _slbSessionId;
                         this.SessionId = Encoding.UTF8.GetString(binary.Slice(_pos, (int)_slenSessionId));
                         _pos += (int)_slenSessionId;
+                    }
+                    break;
+                case AddMenuRequestTags.TagMenu: // Menu
+                    {
+                        if (!TryReadVarint(binary, _pos, out ulong _mlenMenu, out int _mlbMenu))
+                            return Error.WithLoc(1, "bad msg Menu");
+                        _pos += _mlbMenu;
+                        var _subErrMenu = this.Menu.FromProtobuf(binary.Slice(_pos, (int)_mlenMenu));
+                        if (_subErrMenu.Err()) return _subErrMenu;
+                        _pos += (int)_mlenMenu;
                     }
                     break;
                 default:
@@ -99,6 +111,11 @@ public partial struct ReadonlyAddMenuRequest : IResettable, IDecoder
             if (!reader.Read()) return Error.WithLoc(1, "unexpected end");
             if (_propSpan.SequenceEqual(AddMenuRequestTags.JsonKeySessionId))
                     this.SessionId = reader.GetString() ?? string.Empty;
+            else if (_propSpan.SequenceEqual(AddMenuRequestTags.JsonKeyMenu))
+                {
+                    var _jerrMenu = this.Menu.FromJSONReader(ref reader);
+                    if (_jerrMenu.Err()) return _jerrMenu;
+                }
             else { reader.Skip(); }
         }
         return default;
@@ -109,6 +126,7 @@ public partial struct ReadonlyAddMenuRequest : IResettable, IDecoder
     public void Clone(ref AddMenuRequest dst)
     {
         dst.SessionId = SessionId;
+        Menu.Clone(ref dst.Menu);
     }
 
     // ── Reset ─────────────────────────────────────────────────────────────────
@@ -116,6 +134,7 @@ public partial struct ReadonlyAddMenuRequest : IResettable, IDecoder
     public void Reset()
     {
         SessionId = string.Empty;
+        Menu.Reset();
     }
 }
 

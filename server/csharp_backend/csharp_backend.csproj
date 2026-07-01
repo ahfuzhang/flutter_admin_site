@@ -10,7 +10,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="QiWa.framework" Version="*" />
+    <PackageReference Include="QiWa.Common" Version="*" />
+    <!--PackageReference Include="QiWa.framework" Version="0.6.0" /-->
+    <PackageReference Include="MySqlConnector" Version="2.6.1" />
     <PackageReference Include="OpenTelemetry" Version="1.15.3" />
     <PackageReference Include="OpenTelemetry.Api" Version="1.15.3" />
     <!--1.15.0版本有漏洞-->
@@ -37,4 +39,7 @@
     <Compile Remove="./src/global/obj/**" />
     <Compile Remove="./src/global/bin/**" />
   </ItemGroup> -->
+  <ItemGroup>
+    <ProjectReference Include="/Users/ahfu/code/github.com/ahfuzhang/QiWa.framework/QiWa.framework.csproj" />
+  </ItemGroup>
 </Project>

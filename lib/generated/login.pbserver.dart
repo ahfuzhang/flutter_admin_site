@@ -20,11 +20,13 @@ import 'login.pbjson.dart';
 
 export 'login.pb.dart';
 
-abstract class CSharpBackendServiceBase extends $pb.GeneratedService {
+abstract class LoginServiceBase extends $pb.GeneratedService {
   $async.Future<$0.GetGlobalConfigsResponse> getGlobalConfigs(
       $pb.ServerContext ctx, $0.GetGlobalConfigsRequest request);
   $async.Future<$0.LoginResponse> login(
       $pb.ServerContext ctx, $0.LoginRequest request);
+  $async.Future<$0.LogoutResponse> logout(
+      $pb.ServerContext ctx, $0.LogoutRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -32,6 +34,8 @@ abstract class CSharpBackendServiceBase extends $pb.GeneratedService {
         return $0.GetGlobalConfigsRequest();
       case 'Login':
         return $0.LoginRequest();
+      case 'Logout':
+        return $0.LogoutRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -44,13 +48,14 @@ abstract class CSharpBackendServiceBase extends $pb.GeneratedService {
         return getGlobalConfigs(ctx, request as $0.GetGlobalConfigsRequest);
       case 'Login':
         return login(ctx, request as $0.LoginRequest);
+      case 'Logout':
+        return logout(ctx, request as $0.LogoutRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
   }
 
-  $core.Map<$core.String, $core.dynamic> get $json =>
-      CSharpBackendServiceBase$json;
+  $core.Map<$core.String, $core.dynamic> get $json => LoginServiceBase$json;
   $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
-      get $messageJson => CSharpBackendServiceBase$messageJson;
+      get $messageJson => LoginServiceBase$messageJson;
 }

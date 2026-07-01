@@ -20,7 +20,9 @@ namespace Generated.CSharpBackend.API.V1.Menu;
 internal struct AddMenuRequestTags
 {
     internal const int TagSessionId = 1;
+    internal const int TagMenu = 2;
     internal static ReadOnlySpan<byte> JsonKeySessionId => "session_id"u8;
+    internal static ReadOnlySpan<byte> JsonKeyMenu => "menu"u8;
 }
 
 // ============================================================================
@@ -31,6 +33,8 @@ public partial struct AddMenuRequest : IResettable, IEncoder
 {
     [JsonPropertyName("session_id")]
     public string SessionId;
+    [JsonPropertyName("menu")]
+    public Menu Menu;
 
     // ── ProtobufSize ────────────────────────────────────────────────────────
 
@@ -41,6 +45,11 @@ public partial struct AddMenuRequest : IResettable, IEncoder
         {
             int _lenSessionId = Encoding.UTF8.GetByteCount(SessionId);
             _size += 1 /* TagSize(AddMenuRequestTags.TagSessionId, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_lenSessionId) | 1UL) + 6) / 7 + (_lenSessionId));
+        }
+        {
+            int _subSizeMenu = Menu.ProtobufSize();
+            if (_subSizeMenu > 0)
+                _size += 1 /* TagSize(AddMenuRequestTags.TagMenu, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_subSizeMenu) | 1UL) + 6) / 7 + (_subSizeMenu));
         }
         return _size;
     }
@@ -53,6 +62,15 @@ public partial struct AddMenuRequest : IResettable, IEncoder
         {
             WriteTag(ref buf, AddMenuRequestTags.TagSessionId, WireTypeLenDelim);
             WriteString(ref buf, SessionId);
+        }
+        {
+            int len = Menu.ProtobufSize();
+            if (len>0)
+            {
+                WriteTag(ref buf, AddMenuRequestTags.TagMenu, WireTypeLenDelim);
+                WriteVarint(ref buf, (ulong)len);
+                Menu.ToProtobuf(ref buf);
+            }
         }
         return default;
     }
@@ -70,6 +88,11 @@ public partial struct AddMenuRequest : IResettable, IEncoder
             buf.AppendAsJsonEscapedString(SessionId);
             buf.Append((byte)'"');
         }
+        {
+            if (!_first) buf.Append((byte)','); _first = false;
+            buf.Append((byte)'"'); buf.Append(AddMenuRequestTags.JsonKeyMenu); buf.Append("\":"u8);
+            Menu.ToJSON(ref buf);
+        }
         buf.Append((byte)'}');
     }
 
@@ -78,6 +101,7 @@ public partial struct AddMenuRequest : IResettable, IEncoder
     public void Reset()
     {
         SessionId = string.Empty;
+        Menu.Reset();
     }
 }
 

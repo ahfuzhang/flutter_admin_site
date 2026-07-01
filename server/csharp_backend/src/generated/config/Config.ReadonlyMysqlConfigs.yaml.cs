@@ -276,6 +276,14 @@ public partial struct ReadonlyMysqlConfigs
                 continue;
             }
 
+            else if (_key.SequenceEqual(Encoding.UTF8.GetBytes(_MysqlConfigs_YamlKeys.Limit)))
+            {
+                if (!_parseInt(_valBytes, out int _ivLimit))
+                    return Error.WithLoc(1, "bad int limit");
+                this.Limit = (int)_ivLimit;
+                continue;
+            }
+
         }
         return default;
     }

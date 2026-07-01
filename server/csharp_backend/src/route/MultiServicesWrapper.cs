@@ -11,6 +11,8 @@ public sealed class MultiServicesWrapper
     public static readonly Func<HttpContext, string, Task<(byte[]?, Error)>>[] routes = [
         Generated.CSharpBackend.API.V1.Login.Rpc.LoginService.Route,
         Generated.CSharpBackend.API.V1.Menu.Rpc.MenuService.Route,
+        Generated.CSharpBackend.API.V1.DataSource.Rpc.DataSourceService.Route,
+        Generated.CSharpBackend.API.V1.DataSourceView.Rpc.DataSourceViewService.Route,
     ];
 
     // 当只有一个 service 的时候，直接调用这个函数

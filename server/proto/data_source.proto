@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package csharp_backend;
+
+option csharp_namespace = "Generated.CSharpBackend.API.V1.DataSource";
+
+// 对应 data_sources 表
+message DataSource {
+  uint64 data_source_id = 1;
+  string data_source_name = 2;
+  string data_source_host = 3;
+  int32 data_source_port = 4;
+  string data_source_user = 5;
+  string data_source_pwd = 6;
+  string data_source_db = 7;
+  string charset = 8;
+  int32 max_pool_size = 9;
+  bool connection_reset = 10;
+  int32 connection_time_out_seconds = 11;
+  int32 command_timeout_seconds = 12;
+  string options = 13;
+}
+
+message AddDataSourceRequest {
+  string session_id = 1;
+  DataSource data_source = 2;
+}
+
+message AddDataSourceResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+message ListDataSourceRequest {
+  string session_id = 1;
+}
+
+message ListDataSourceResponse {
+  int32 code = 1;
+  string message = 2;
+  repeated DataSource data_sources = 3;
+}
+
+message ModifyDataSourceRequest {
+  string session_id = 1;
+  DataSource data_source = 2;
+}
+
+message ModifyDataSourceResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+message RemoveDataSourceRequest {
+  string session_id = 1;
+  uint64 data_source_id = 2;
+}
+
+message RemoveDataSourceResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+service DataSourceService {
+  // @path=/api/v1/add_data_source
+  rpc AddDataSource(AddDataSourceRequest) returns (AddDataSourceResponse) {}
+
+  // @path=/api/v1/list_data_source
+  rpc ListDataSource(ListDataSourceRequest) returns (ListDataSourceResponse) {}
+
+  // @path=/api/v1/modify_data_source
+  rpc ModifyDataSource(ModifyDataSourceRequest) returns (ModifyDataSourceResponse) {}
+
+  // @path=/api/v1/remove_data_source
+  rpc RemoveDataSource(RemoveDataSourceRequest) returns (RemoveDataSourceResponse) {}
+}

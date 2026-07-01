@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package csharp_backend;
+
+option csharp_namespace = "Generated.CSharpBackend.API.V1.DataSourceView";
+
+/*
+   定义一个表:
+
+   * table
+   * columns
+
+
+*/
+
+message Column {
+  string name = 1; // 数据库中的名字
+  string english_name = 2; // 用户端看到的英文名
+  string cn_name = 3; // 中文名
+  string db_data_type = 4; // 数据库中的类型
+}
+
+// 定义对一张表的视图
+message View {
+  string table = 1; // 表名字
+  repeated Column columns = 2; // 视图中包含的列
+}
+
+// 对应 data_source_views 表
+message DataSourceView {
+  uint64 view_id = 1;
+  string view_name = 2;
+  uint64 data_source_id = 3;
+  uint64 role_id = 4;
+  View defines = 5; // 对应 defines 字段，序列化后存储为 MEDIUMBLOB
+}
+
+message AddDataSourceViewRequest {
+  string session_id = 1;
+  DataSourceView data_source_view = 2;
+}
+
+message AddDataSourceViewResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+message ListDataSourceViewRequest {
+  string session_id = 1;
+  uint64 data_source_id = 2; // 为 0 时返回全部 view，否则只返回指定 data_source 下的 view
+}
+
+message ListDataSourceViewResponse {
+  int32 code = 1;
+  string message = 2;
+  repeated DataSourceView data_source_views = 3;
+}
+
+message ModifyDataSourceViewRequest {
+  string session_id = 1;
+  DataSourceView data_source_view = 2;
+}
+
+message ModifyDataSourceViewResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+message RemoveDataSourceViewRequest {
+  string session_id = 1;
+  uint64 view_id = 2;
+}
+
+message RemoveDataSourceViewResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+service DataSourceViewService {
+  // @path=/api/v1/add_data_source_view
+  rpc AddDataSourceView(AddDataSourceViewRequest) returns (AddDataSourceViewResponse) {}
+
+  // @path=/api/v1/list_data_source_view
+  rpc ListDataSourceView(ListDataSourceViewRequest) returns (ListDataSourceViewResponse) {}
+
+  // @path=/api/v1/modify_data_source_view
+  rpc ModifyDataSourceView(ModifyDataSourceViewRequest) returns (ModifyDataSourceViewResponse) {}
+
+  // @path=/api/v1/remove_data_source_view
+  rpc RemoveDataSourceView(RemoveDataSourceViewRequest) returns (RemoveDataSourceViewResponse) {}
+}

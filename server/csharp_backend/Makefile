@@ -23,4 +23,15 @@ req:
 	curl -X POST -H "Content-Type: application/json" -d '{}' "http://127.0.0.1:8091/flutter_admin_web/api/v1/get_global_configs" -v
 
 req_add_menu:
-	curl -X POST -H "Content-Type: application/json" -d '{}' "http://127.0.0.1:8091/flutter_admin_web/api/v1/add_menu" -v
+	curl -X POST -H "Content-Type: application/json" -d '{"menu_name":"ahfu_test","parent_id":1,"role_id":0,"link":"url","target":"blank","bit_flags": 1}' \
+	"http://127.0.0.1:8091/flutter_admin_web/api/v1/add_menu" -v
+
+install:
+	dotnet add package MySqlConnector
+
+req_list_menu:
+	curl -X POST -H "Content-Type: application/json" -d '{}' "http://127.0.0.1:8091/flutter_admin_web/api/v1/list_menu" -v
+
+req_load_menu:
+	curl -X POST -H "Content-Type: application/json" -d '{}' "http://127.0.0.1:8091/flutter_admin_web/api/v1/load_menu_tree" -v
+

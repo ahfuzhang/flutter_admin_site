@@ -1,0 +1,874 @@
+// This is a generated file - do not edit.
+//
+// Generated from data_source_view.proto.
+
+// @dart = 3.3
+
+// ignore_for_file: annotate_overrides, camel_case_types, comment_references
+// ignore_for_file: constant_identifier_names
+// ignore_for_file: curly_braces_in_flow_control_structures
+// ignore_for_file: deprecated_member_use_from_same_package, library_prefixes
+// ignore_for_file: non_constant_identifier_names, prefer_relative_imports
+
+import 'dart:async' as $async;
+import 'dart:core' as $core;
+
+import 'package:fixnum/fixnum.dart' as $fixnum;
+import 'package:protobuf/protobuf.dart' as $pb;
+
+export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
+
+class Column extends $pb.GeneratedMessage {
+  factory Column({
+    $core.String? name,
+    $core.String? englishName,
+    $core.String? cnName,
+    $core.String? dbDataType,
+  }) {
+    final result = create();
+    if (name != null) result.name = name;
+    if (englishName != null) result.englishName = englishName;
+    if (cnName != null) result.cnName = cnName;
+    if (dbDataType != null) result.dbDataType = dbDataType;
+    return result;
+  }
+
+  Column._();
+
+  factory Column.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory Column.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Column',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'name')
+    ..aOS(2, _omitFieldNames ? '' : 'englishName')
+    ..aOS(3, _omitFieldNames ? '' : 'cnName')
+    ..aOS(4, _omitFieldNames ? '' : 'dbDataType')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Column clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Column copyWith(void Function(Column) updates) =>
+      super.copyWith((message) => updates(message as Column)) as Column;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static Column create() => Column._();
+  @$core.override
+  Column createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static Column getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Column>(create);
+  static Column? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get name => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set name($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get englishName => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set englishName($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasEnglishName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearEnglishName() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get cnName => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set cnName($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasCnName() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearCnName() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get dbDataType => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set dbDataType($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasDbDataType() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearDbDataType() => $_clearField(4);
+}
+
+/// 定义对一张表的视图
+class View extends $pb.GeneratedMessage {
+  factory View({
+    $core.String? table,
+    $core.Iterable<Column>? columns,
+  }) {
+    final result = create();
+    if (table != null) result.table = table;
+    if (columns != null) result.columns.addAll(columns);
+    return result;
+  }
+
+  View._();
+
+  factory View.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory View.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'View',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'table')
+    ..pPM<Column>(2, _omitFieldNames ? '' : 'columns',
+        subBuilder: Column.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  View clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  View copyWith(void Function(View) updates) =>
+      super.copyWith((message) => updates(message as View)) as View;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static View create() => View._();
+  @$core.override
+  View createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static View getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<View>(create);
+  static View? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get table => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set table($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTable() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTable() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<Column> get columns => $_getList(1);
+}
+
+/// 对应 data_source_views 表
+class DataSourceView extends $pb.GeneratedMessage {
+  factory DataSourceView({
+    $fixnum.Int64? viewId,
+    $core.String? viewName,
+    $fixnum.Int64? dataSourceId,
+    $fixnum.Int64? roleId,
+    View? defines,
+  }) {
+    final result = create();
+    if (viewId != null) result.viewId = viewId;
+    if (viewName != null) result.viewName = viewName;
+    if (dataSourceId != null) result.dataSourceId = dataSourceId;
+    if (roleId != null) result.roleId = roleId;
+    if (defines != null) result.defines = defines;
+    return result;
+  }
+
+  DataSourceView._();
+
+  factory DataSourceView.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DataSourceView.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DataSourceView',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..a<$fixnum.Int64>(1, _omitFieldNames ? '' : 'viewId', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aOS(2, _omitFieldNames ? '' : 'viewName')
+    ..a<$fixnum.Int64>(
+        3, _omitFieldNames ? '' : 'dataSourceId', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..a<$fixnum.Int64>(4, _omitFieldNames ? '' : 'roleId', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aOM<View>(5, _omitFieldNames ? '' : 'defines', subBuilder: View.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DataSourceView clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DataSourceView copyWith(void Function(DataSourceView) updates) =>
+      super.copyWith((message) => updates(message as DataSourceView))
+          as DataSourceView;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DataSourceView create() => DataSourceView._();
+  @$core.override
+  DataSourceView createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static DataSourceView getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DataSourceView>(create);
+  static DataSourceView? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get viewId => $_getI64(0);
+  @$pb.TagNumber(1)
+  set viewId($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasViewId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearViewId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get viewName => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set viewName($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasViewName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearViewName() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get dataSourceId => $_getI64(2);
+  @$pb.TagNumber(3)
+  set dataSourceId($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDataSourceId() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDataSourceId() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get roleId => $_getI64(3);
+  @$pb.TagNumber(4)
+  set roleId($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasRoleId() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearRoleId() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  View get defines => $_getN(4);
+  @$pb.TagNumber(5)
+  set defines(View value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasDefines() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearDefines() => $_clearField(5);
+  @$pb.TagNumber(5)
+  View ensureDefines() => $_ensure(4);
+}
+
+class AddDataSourceViewRequest extends $pb.GeneratedMessage {
+  factory AddDataSourceViewRequest({
+    $core.String? sessionId,
+    DataSourceView? dataSourceView,
+  }) {
+    final result = create();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (dataSourceView != null) result.dataSourceView = dataSourceView;
+    return result;
+  }
+
+  AddDataSourceViewRequest._();
+
+  factory AddDataSourceViewRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AddDataSourceViewRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AddDataSourceViewRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..aOM<DataSourceView>(2, _omitFieldNames ? '' : 'dataSourceView',
+        subBuilder: DataSourceView.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddDataSourceViewRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddDataSourceViewRequest copyWith(
+          void Function(AddDataSourceViewRequest) updates) =>
+      super.copyWith((message) => updates(message as AddDataSourceViewRequest))
+          as AddDataSourceViewRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AddDataSourceViewRequest create() => AddDataSourceViewRequest._();
+  @$core.override
+  AddDataSourceViewRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AddDataSourceViewRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AddDataSourceViewRequest>(create);
+  static AddDataSourceViewRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  DataSourceView get dataSourceView => $_getN(1);
+  @$pb.TagNumber(2)
+  set dataSourceView(DataSourceView value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDataSourceView() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDataSourceView() => $_clearField(2);
+  @$pb.TagNumber(2)
+  DataSourceView ensureDataSourceView() => $_ensure(1);
+}
+
+class AddDataSourceViewResponse extends $pb.GeneratedMessage {
+  factory AddDataSourceViewResponse({
+    $core.int? code,
+    $core.String? message,
+  }) {
+    final result = create();
+    if (code != null) result.code = code;
+    if (message != null) result.message = message;
+    return result;
+  }
+
+  AddDataSourceViewResponse._();
+
+  factory AddDataSourceViewResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AddDataSourceViewResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AddDataSourceViewResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'code')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddDataSourceViewResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddDataSourceViewResponse copyWith(
+          void Function(AddDataSourceViewResponse) updates) =>
+      super.copyWith((message) => updates(message as AddDataSourceViewResponse))
+          as AddDataSourceViewResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AddDataSourceViewResponse create() => AddDataSourceViewResponse._();
+  @$core.override
+  AddDataSourceViewResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AddDataSourceViewResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AddDataSourceViewResponse>(create);
+  static AddDataSourceViewResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get code => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set code($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCode() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+}
+
+class ListDataSourceViewRequest extends $pb.GeneratedMessage {
+  factory ListDataSourceViewRequest({
+    $core.String? sessionId,
+    $fixnum.Int64? dataSourceId,
+  }) {
+    final result = create();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (dataSourceId != null) result.dataSourceId = dataSourceId;
+    return result;
+  }
+
+  ListDataSourceViewRequest._();
+
+  factory ListDataSourceViewRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListDataSourceViewRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListDataSourceViewRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..a<$fixnum.Int64>(
+        2, _omitFieldNames ? '' : 'dataSourceId', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListDataSourceViewRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListDataSourceViewRequest copyWith(
+          void Function(ListDataSourceViewRequest) updates) =>
+      super.copyWith((message) => updates(message as ListDataSourceViewRequest))
+          as ListDataSourceViewRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListDataSourceViewRequest create() => ListDataSourceViewRequest._();
+  @$core.override
+  ListDataSourceViewRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListDataSourceViewRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListDataSourceViewRequest>(create);
+  static ListDataSourceViewRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get dataSourceId => $_getI64(1);
+  @$pb.TagNumber(2)
+  set dataSourceId($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDataSourceId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDataSourceId() => $_clearField(2);
+}
+
+class ListDataSourceViewResponse extends $pb.GeneratedMessage {
+  factory ListDataSourceViewResponse({
+    $core.int? code,
+    $core.String? message,
+    $core.Iterable<DataSourceView>? dataSourceViews,
+  }) {
+    final result = create();
+    if (code != null) result.code = code;
+    if (message != null) result.message = message;
+    if (dataSourceViews != null) result.dataSourceViews.addAll(dataSourceViews);
+    return result;
+  }
+
+  ListDataSourceViewResponse._();
+
+  factory ListDataSourceViewResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListDataSourceViewResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListDataSourceViewResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'code')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..pPM<DataSourceView>(3, _omitFieldNames ? '' : 'dataSourceViews',
+        subBuilder: DataSourceView.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListDataSourceViewResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListDataSourceViewResponse copyWith(
+          void Function(ListDataSourceViewResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as ListDataSourceViewResponse))
+          as ListDataSourceViewResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListDataSourceViewResponse create() => ListDataSourceViewResponse._();
+  @$core.override
+  ListDataSourceViewResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListDataSourceViewResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListDataSourceViewResponse>(create);
+  static ListDataSourceViewResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get code => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set code($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCode() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<DataSourceView> get dataSourceViews => $_getList(2);
+}
+
+class ModifyDataSourceViewRequest extends $pb.GeneratedMessage {
+  factory ModifyDataSourceViewRequest({
+    $core.String? sessionId,
+    DataSourceView? dataSourceView,
+  }) {
+    final result = create();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (dataSourceView != null) result.dataSourceView = dataSourceView;
+    return result;
+  }
+
+  ModifyDataSourceViewRequest._();
+
+  factory ModifyDataSourceViewRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ModifyDataSourceViewRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ModifyDataSourceViewRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..aOM<DataSourceView>(2, _omitFieldNames ? '' : 'dataSourceView',
+        subBuilder: DataSourceView.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ModifyDataSourceViewRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ModifyDataSourceViewRequest copyWith(
+          void Function(ModifyDataSourceViewRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as ModifyDataSourceViewRequest))
+          as ModifyDataSourceViewRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ModifyDataSourceViewRequest create() =>
+      ModifyDataSourceViewRequest._();
+  @$core.override
+  ModifyDataSourceViewRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ModifyDataSourceViewRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ModifyDataSourceViewRequest>(create);
+  static ModifyDataSourceViewRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  DataSourceView get dataSourceView => $_getN(1);
+  @$pb.TagNumber(2)
+  set dataSourceView(DataSourceView value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDataSourceView() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDataSourceView() => $_clearField(2);
+  @$pb.TagNumber(2)
+  DataSourceView ensureDataSourceView() => $_ensure(1);
+}
+
+class ModifyDataSourceViewResponse extends $pb.GeneratedMessage {
+  factory ModifyDataSourceViewResponse({
+    $core.int? code,
+    $core.String? message,
+  }) {
+    final result = create();
+    if (code != null) result.code = code;
+    if (message != null) result.message = message;
+    return result;
+  }
+
+  ModifyDataSourceViewResponse._();
+
+  factory ModifyDataSourceViewResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ModifyDataSourceViewResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ModifyDataSourceViewResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'code')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ModifyDataSourceViewResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ModifyDataSourceViewResponse copyWith(
+          void Function(ModifyDataSourceViewResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as ModifyDataSourceViewResponse))
+          as ModifyDataSourceViewResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ModifyDataSourceViewResponse create() =>
+      ModifyDataSourceViewResponse._();
+  @$core.override
+  ModifyDataSourceViewResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ModifyDataSourceViewResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ModifyDataSourceViewResponse>(create);
+  static ModifyDataSourceViewResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get code => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set code($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCode() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+}
+
+class RemoveDataSourceViewRequest extends $pb.GeneratedMessage {
+  factory RemoveDataSourceViewRequest({
+    $core.String? sessionId,
+    $fixnum.Int64? viewId,
+  }) {
+    final result = create();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (viewId != null) result.viewId = viewId;
+    return result;
+  }
+
+  RemoveDataSourceViewRequest._();
+
+  factory RemoveDataSourceViewRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RemoveDataSourceViewRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RemoveDataSourceViewRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..a<$fixnum.Int64>(2, _omitFieldNames ? '' : 'viewId', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveDataSourceViewRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveDataSourceViewRequest copyWith(
+          void Function(RemoveDataSourceViewRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as RemoveDataSourceViewRequest))
+          as RemoveDataSourceViewRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RemoveDataSourceViewRequest create() =>
+      RemoveDataSourceViewRequest._();
+  @$core.override
+  RemoveDataSourceViewRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RemoveDataSourceViewRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RemoveDataSourceViewRequest>(create);
+  static RemoveDataSourceViewRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get viewId => $_getI64(1);
+  @$pb.TagNumber(2)
+  set viewId($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasViewId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearViewId() => $_clearField(2);
+}
+
+class RemoveDataSourceViewResponse extends $pb.GeneratedMessage {
+  factory RemoveDataSourceViewResponse({
+    $core.int? code,
+    $core.String? message,
+  }) {
+    final result = create();
+    if (code != null) result.code = code;
+    if (message != null) result.message = message;
+    return result;
+  }
+
+  RemoveDataSourceViewResponse._();
+
+  factory RemoveDataSourceViewResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RemoveDataSourceViewResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RemoveDataSourceViewResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'code')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveDataSourceViewResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveDataSourceViewResponse copyWith(
+          void Function(RemoveDataSourceViewResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as RemoveDataSourceViewResponse))
+          as RemoveDataSourceViewResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RemoveDataSourceViewResponse create() =>
+      RemoveDataSourceViewResponse._();
+  @$core.override
+  RemoveDataSourceViewResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RemoveDataSourceViewResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RemoveDataSourceViewResponse>(create);
+  static RemoveDataSourceViewResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get code => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set code($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCode() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+}
+
+class DataSourceViewServiceApi {
+  final $pb.RpcClient _client;
+
+  DataSourceViewServiceApi(this._client);
+
+  /// @path=/api/v1/add_data_source_view
+  $async.Future<AddDataSourceViewResponse> addDataSourceView(
+          $pb.ClientContext? ctx, AddDataSourceViewRequest request) =>
+      _client.invoke<AddDataSourceViewResponse>(ctx, 'DataSourceViewService',
+          'AddDataSourceView', request, AddDataSourceViewResponse());
+
+  /// @path=/api/v1/list_data_source_view
+  $async.Future<ListDataSourceViewResponse> listDataSourceView(
+          $pb.ClientContext? ctx, ListDataSourceViewRequest request) =>
+      _client.invoke<ListDataSourceViewResponse>(ctx, 'DataSourceViewService',
+          'ListDataSourceView', request, ListDataSourceViewResponse());
+
+  /// @path=/api/v1/modify_data_source_view
+  $async.Future<ModifyDataSourceViewResponse> modifyDataSourceView(
+          $pb.ClientContext? ctx, ModifyDataSourceViewRequest request) =>
+      _client.invoke<ModifyDataSourceViewResponse>(ctx, 'DataSourceViewService',
+          'ModifyDataSourceView', request, ModifyDataSourceViewResponse());
+
+  /// @path=/api/v1/remove_data_source_view
+  $async.Future<RemoveDataSourceViewResponse> removeDataSourceView(
+          $pb.ClientContext? ctx, RemoveDataSourceViewRequest request) =>
+      _client.invoke<RemoveDataSourceViewResponse>(ctx, 'DataSourceViewService',
+          'RemoveDataSourceView', request, RemoveDataSourceViewResponse());
+}
+
+const $core.bool _omitFieldNames =
+    $core.bool.fromEnvironment('protobuf.omit_field_names');
+const $core.bool _omitMessageNames =
+    $core.bool.fromEnvironment('protobuf.omit_message_names');

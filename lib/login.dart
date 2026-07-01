@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zstandard/zstandard.dart' deferred as zstandard show Zstandard;
 
 import 'generated/login.pb.dart';
+import 'home.dart';
+import 'session.dart';
 
 class _EncodedRequestBody {
   const _EncodedRequestBody({
@@ -318,9 +320,17 @@ class _LoginPageState extends State<LoginPage> {
 
       await _recordSession(resp.session);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Login successful')));
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => HomePage(
+            session: AppSession(
+              siteUrl: _siteUrlController.text.trim(),
+              sessionId: resp.session,
+              userName: _userNameController.text.trim(),
+            ),
+          ),
+        ),
+      );
     } catch (e) {
       await _recordSession('');
       if (!mounted) return;

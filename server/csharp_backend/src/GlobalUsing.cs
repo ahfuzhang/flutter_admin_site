@@ -7,4 +7,5 @@ global using System.Threading;
 global using System.Threading.Tasks;
 global using QiWa.Common;
 global using QiWa.ConsoleLogger;
-
+global using MysqlConnectionPool = QiWa.Mysql.DbConnectionPool<QiWa.Mysql.MySqlConnectionWrapper, QiWa.Mysql.MySqlCommandWrapper, QiWa.Mysql.MySqlReaderWrapper>;
+global using Connection = QiWa.Mysql.DbConnection<QiWa.Mysql.MySqlConnectionWrapper, QiWa.Mysql.MySqlCommandWrapper, QiWa.Mysql.MySqlReaderWrapper>;

@@ -3,7 +3,8 @@
 addmin_site_backend:
   salt: "abcd"  # salt for sha256
   mysql:
-    dsn: "root:root123@tcp(127.0.0.1:3306)/metrics_explorer?charset=utf8mb4&parseTime=True&loc=Local"
+    dsn: "Server=127.0.0.1;Port=3306;Database=flutter_admin;User ID=root;Password=root123;CharSet=utf8mb4;Maximum Pool Size=100;Connection Reset=false;Connection Timeout=15;Default Command Timeout=30;Keepalive=60;"
+    limit: 100
   http:
     path: "/flutter_admin_web"  # 不能以 `/` 结尾
   admin:

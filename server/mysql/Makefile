@@ -3,7 +3,7 @@ MYSQL_CONTAINER_NAME := metrics-explorer-mysql
 MYSQL_VERSION        := 8.0
 MYSQL_PORT           := 3306
 MYSQL_ROOT_PASSWORD  := root123
-MYSQL_DATABASE       := metrics_explorer
+MYSQL_DATABASE       := flutter_admin
 MYSQL_DATA_DIR       := $(HOME)/Downloads/temp/metrics-explorer-mysql
 
 .PHONY: start stop restart status logs shell clean
@@ -39,5 +39,5 @@ clean:
 	docker rm -f $(MYSQL_CONTAINER_NAME)
 
 install:
-	mysql -h 127.0.0.1 -P 3306 -uroot -proot123 < admin.sql
+	mysql -h 127.0.0.1 -P 3306 -uroot -proot123 < flutter_admin.sql
 	

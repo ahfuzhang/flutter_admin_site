@@ -24,6 +24,8 @@ public partial struct ReadonlyMysqlConfigs : IResettable, IDecoder
 {
     [JsonPropertyName("dsn")]
     public string Dsn;
+    [JsonPropertyName("limit")]
+    public int Limit;
 
     // ── FromProtobuf ─────────────────────────────────────────────────────────
 
@@ -48,6 +50,15 @@ public partial struct ReadonlyMysqlConfigs : IResettable, IDecoder
                         _pos += _slbDsn;
                         this.Dsn = Encoding.UTF8.GetString(binary.Slice(_pos, (int)_slenDsn));
                         _pos += (int)_slenDsn;
+                    }
+                    break;
+                case MysqlConfigsTags.TagLimit: // Limit
+                    {
+                        // varint / enum
+                        if (!TryReadVarint(binary, _pos, out ulong _varvLimit, out int _varbLimit))
+                            return Error.WithLoc(1, "bad varint Limit");
+                        this.Limit = (int)_varvLimit;
+                        _pos += _varbLimit;
                     }
                     break;
                 default:
@@ -99,6 +110,8 @@ public partial struct ReadonlyMysqlConfigs : IResettable, IDecoder
             if (!reader.Read()) return Error.WithLoc(1, "unexpected end");
             if (_propSpan.SequenceEqual(MysqlConfigsTags.JsonKeyDsn))
                     this.Dsn = reader.GetString() ?? string.Empty;
+            else if (_propSpan.SequenceEqual(MysqlConfigsTags.JsonKeyLimit))
+                    { if (!Utf8Parser.TryParse(reader.ValueSpan, out int _ivLimit, out _)) return Error.WithLoc(1, "bad Limit"); this.Limit = (int)_ivLimit; }
             else { reader.Skip(); }
         }
         return default;
@@ -109,6 +122,7 @@ public partial struct ReadonlyMysqlConfigs : IResettable, IDecoder
     public void Clone(ref MysqlConfigs dst)
     {
         dst.Dsn = Dsn;
+        dst.Limit = Limit;
     }
 
     // ── Reset ─────────────────────────────────────────────────────────────────
@@ -116,6 +130,7 @@ public partial struct ReadonlyMysqlConfigs : IResettable, IDecoder
     public void Reset()
     {
         Dsn = string.Empty;
+        Limit = 0;
     }
 }
 

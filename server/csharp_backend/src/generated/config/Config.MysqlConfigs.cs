@@ -20,7 +20,9 @@ namespace Generated.Config;
 internal struct MysqlConfigsTags
 {
     internal const int TagDsn = 1;
+    internal const int TagLimit = 2;
     internal static ReadOnlySpan<byte> JsonKeyDsn => "dsn"u8;
+    internal static ReadOnlySpan<byte> JsonKeyLimit => "limit"u8;
 }
 
 // ============================================================================
@@ -31,6 +33,8 @@ public partial struct MysqlConfigs : IResettable, IEncoder
 {
     [JsonPropertyName("dsn")]
     public string Dsn;
+    [JsonPropertyName("limit")]
+    public int Limit;
 
     // ── ProtobufSize ────────────────────────────────────────────────────────
 
@@ -41,6 +45,10 @@ public partial struct MysqlConfigs : IResettable, IEncoder
         {
             int _lenDsn = Encoding.UTF8.GetByteCount(Dsn);
             _size += 1 /* TagSize(MysqlConfigsTags.TagDsn, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_lenDsn) | 1UL) + 6) / 7 + (_lenDsn));
+        }
+        if (Limit != 0)
+        {
+            _size += 1 /* TagSize(MysqlConfigsTags.TagLimit, Varint=0) */ + (64 - BitOperations.LeadingZeroCount((ulong)((ulong)Limit) | 1UL) + 6) / 7;
         }
         return _size;
     }
@@ -53,6 +61,11 @@ public partial struct MysqlConfigs : IResettable, IEncoder
         {
             WriteTag(ref buf, MysqlConfigsTags.TagDsn, WireTypeLenDelim);
             WriteString(ref buf, Dsn);
+        }
+        if (Limit != 0)
+        {
+            WriteTag(ref buf, MysqlConfigsTags.TagLimit, WireTypeVarint);
+            WriteVarint(ref buf, (ulong)Limit);
         }
         return default;
     }
@@ -70,6 +83,12 @@ public partial struct MysqlConfigs : IResettable, IEncoder
             buf.AppendAsJsonEscapedString(Dsn);
             buf.Append((byte)'"');
         }
+        if (Limit != 0)
+        {
+            if (!_first) buf.Append((byte)','); _first = false;
+            buf.Append((byte)'"'); buf.Append(MysqlConfigsTags.JsonKeyLimit); buf.Append("\":"u8);
+            buf.Append((long)Limit);
+        }
         buf.Append((byte)'}');
     }
 
@@ -78,6 +97,7 @@ public partial struct MysqlConfigs : IResettable, IEncoder
     public void Reset()
     {
         Dsn = string.Empty;
+        Limit = 0;
     }
 }
 

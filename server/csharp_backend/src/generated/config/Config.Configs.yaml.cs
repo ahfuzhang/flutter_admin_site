@@ -23,7 +23,7 @@ internal static class _Configs_YamlKeys
 // yaml comment constants for Configs.
 internal static class _Configs_YamlComments
 {
-    internal static ReadOnlySpan<byte> Line47 => " 定义配置文件\n"u8;
+    internal static ReadOnlySpan<byte> Line48 => " 定义配置文件\n"u8;
 }
 // ============================================================================
 // Configs — ToYAML serialization
@@ -45,7 +45,7 @@ public partial struct Configs
                         .Replace("\n", "\\n").Replace("\r", "\\r").Replace("\t", "\\t") + "\"";
             return s;
         }
-        _dst.Append(_sp); _dst.Append("#"); _dst.Append(_Configs_YamlComments.Line47);
+        _dst.Append(_sp); _dst.Append("#"); _dst.Append(_Configs_YamlComments.Line48);
 
         {
             int _markAddminSiteBackend = _dst.Length;

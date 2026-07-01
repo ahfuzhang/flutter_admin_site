@@ -101,8 +101,8 @@ final $typed_data.Uint8List logoutResponseDescriptor = $convert.base64Decode(
     'Cg5Mb2dvdXRSZXNwb25zZRISCgRjb2RlGAEgASgFUgRjb2RlEhgKB21lc3NhZ2UYAiABKAlSB2'
     '1lc3NhZ2U=');
 
-const $core.Map<$core.String, $core.dynamic> CSharpBackendServiceBase$json = {
-  '1': 'CSharpBackendService',
+const $core.Map<$core.String, $core.dynamic> LoginServiceBase$json = {
+  '1': 'LoginService',
   '2': [
     {
       '1': 'GetGlobalConfigs',
@@ -116,21 +116,30 @@ const $core.Map<$core.String, $core.dynamic> CSharpBackendServiceBase$json = {
       '3': '.csharp_backend.LoginResponse',
       '4': {}
     },
+    {
+      '1': 'Logout',
+      '2': '.csharp_backend.LogoutRequest',
+      '3': '.csharp_backend.LogoutResponse',
+      '4': {}
+    },
   ],
 };
 
-@$core.Deprecated('Use cSharpBackendServiceDescriptor instead')
+@$core.Deprecated('Use loginServiceDescriptor instead')
 const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
-    CSharpBackendServiceBase$messageJson = {
+    LoginServiceBase$messageJson = {
   '.csharp_backend.GetGlobalConfigsRequest': GetGlobalConfigsRequest$json,
   '.csharp_backend.GetGlobalConfigsResponse': GetGlobalConfigsResponse$json,
   '.csharp_backend.LoginRequest': LoginRequest$json,
   '.csharp_backend.LoginResponse': LoginResponse$json,
+  '.csharp_backend.LogoutRequest': LogoutRequest$json,
+  '.csharp_backend.LogoutResponse': LogoutResponse$json,
 };
 
-/// Descriptor for `CSharpBackendService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
-final $typed_data.Uint8List cSharpBackendServiceDescriptor = $convert.base64Decode(
-    'ChRDU2hhcnBCYWNrZW5kU2VydmljZRJnChBHZXRHbG9iYWxDb25maWdzEicuY3NoYXJwX2JhY2'
-    'tlbmQuR2V0R2xvYmFsQ29uZmlnc1JlcXVlc3QaKC5jc2hhcnBfYmFja2VuZC5HZXRHbG9iYWxD'
-    'b25maWdzUmVzcG9uc2UiABJGCgVMb2dpbhIcLmNzaGFycF9iYWNrZW5kLkxvZ2luUmVxdWVzdB'
-    'odLmNzaGFycF9iYWNrZW5kLkxvZ2luUmVzcG9uc2UiAA==');
+/// Descriptor for `LoginService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
+final $typed_data.Uint8List loginServiceDescriptor = $convert.base64Decode(
+    'CgxMb2dpblNlcnZpY2USZwoQR2V0R2xvYmFsQ29uZmlncxInLmNzaGFycF9iYWNrZW5kLkdldE'
+    'dsb2JhbENvbmZpZ3NSZXF1ZXN0GiguY3NoYXJwX2JhY2tlbmQuR2V0R2xvYmFsQ29uZmlnc1Jl'
+    'c3BvbnNlIgASRgoFTG9naW4SHC5jc2hhcnBfYmFja2VuZC5Mb2dpblJlcXVlc3QaHS5jc2hhcn'
+    'BfYmFja2VuZC5Mb2dpblJlc3BvbnNlIgASSQoGTG9nb3V0Eh0uY3NoYXJwX2JhY2tlbmQuTG9n'
+    'b3V0UmVxdWVzdBoeLmNzaGFycF9iYWNrZW5kLkxvZ291dFJlc3BvbnNlIgA=');

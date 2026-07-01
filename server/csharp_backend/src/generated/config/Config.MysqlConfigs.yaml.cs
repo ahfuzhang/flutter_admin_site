@@ -18,6 +18,7 @@ namespace Generated.Config;
 internal static class _MysqlConfigs_YamlKeys
 {
     internal const string Dsn = "dsn";
+    internal const string Limit = "limit";
 }
 
 // ============================================================================
@@ -44,6 +45,12 @@ public partial struct MysqlConfigs
         if (!string.IsNullOrEmpty(this.Dsn))
         {
             _dst.Append(_sp); _dst.Append(_MysqlConfigs_YamlKeys.Dsn + ": "); _dst.Append(_strVal(this.Dsn));
+            _dst.Append("\n");
+        }
+
+        if (this.Limit != 0)
+        {
+            _dst.Append(_sp); _dst.Append(_MysqlConfigs_YamlKeys.Limit + ": "); _dst.Append(this.Limit.ToString());
             _dst.Append("\n");
         }
     }

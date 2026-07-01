@@ -14,7 +14,6 @@ create table IF NOT EXISTS `users`(
     unique (user_name)
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 DEFAULT CHARSET = utf8mb4 comment = 'admin users';
 
---insert into users(user_name, `passwd`) values('admin', '');
 
 -- 角色信息
 create table IF NOT EXISTS roles(

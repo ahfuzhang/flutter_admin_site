@@ -85,15 +85,24 @@ public class MenuServiceCounters : QiWa.Metrics.IMetricFormatter
 {
 
     public APICounters AddMenu = new APICounters("MenuService", "AddMenu");
+    public APICounters ListMenu = new APICounters("MenuService", "ListMenu");
+    public APICounters RemoveMenu = new APICounters("MenuService", "RemoveMenu");
+    public APICounters LoadMenuTree = new APICounters("MenuService", "LoadMenuTree");
 
     public void ToPrometheusText(ref RentedBuffer buf)
     {
         AddMenu.ToPrometheusText(ref buf);
+        ListMenu.ToPrometheusText(ref buf);
+        RemoveMenu.ToPrometheusText(ref buf);
+        LoadMenuTree.ToPrometheusText(ref buf);
     }
 
     public void Sum(MenuServiceCounters dst)
     {
         AddMenu.Sum(dst.AddMenu);
+        ListMenu.Sum(dst.ListMenu);
+        RemoveMenu.Sum(dst.RemoveMenu);
+        LoadMenuTree.Sum(dst.LoadMenuTree);
     }
 }
 
@@ -101,6 +110,18 @@ public partial class MenuService // 这里是 service 的名字
 {
     internal static readonly DefaultObjectPool<AddMenuContext> AddMenuContextPool = new DefaultObjectPool<AddMenuContext>(
         new ContextObjectPolicy<AddMenuContext>(),
+        maximumRetained: ServerConfig.MaxCocurrentCount
+    );
+    internal static readonly DefaultObjectPool<ListMenuContext> ListMenuContextPool = new DefaultObjectPool<ListMenuContext>(
+        new ContextObjectPolicy<ListMenuContext>(),
+        maximumRetained: ServerConfig.MaxCocurrentCount
+    );
+    internal static readonly DefaultObjectPool<RemoveMenuContext> RemoveMenuContextPool = new DefaultObjectPool<RemoveMenuContext>(
+        new ContextObjectPolicy<RemoveMenuContext>(),
+        maximumRetained: ServerConfig.MaxCocurrentCount
+    );
+    internal static readonly DefaultObjectPool<LoadMenuTreeContext> LoadMenuTreeContextPool = new DefaultObjectPool<LoadMenuTreeContext>(
+        new ContextObjectPolicy<LoadMenuTreeContext>(),
         maximumRetained: ServerConfig.MaxCocurrentCount
     );
 
@@ -209,7 +230,8 @@ public partial class MenuService // 这里是 service 的名字
             // 打日志
             ctx.L!.Warn(
                 Field.Int64("error_code"u8, 65535),
-                Field.String("message"u8, ex.Message)
+                Field.String("message"u8, ex.Message),
+                Field.String("stack_trace"u8, ex.StackTrace ?? "")
             );
             // 数据上报
             Interlocked.Increment(ref counters.ExceptionsTotal);
@@ -274,6 +296,93 @@ public partial class MenuService // 这里是 service 的名字
                         () =>
                         {
                             return ctx.Encode<AddMenuResponse>(ref ctx.Response);
+                        }
+                    );
+                    if (err.Err())
+                    {
+                        return (responseBytes, err);
+                    }
+                }
+                break;
+            case "/MenuService/ListMenu":
+            case "/api/v1/list_menu":
+                {
+                    Interlocked.Increment(ref Counters.ListMenu.RequestTotal);
+                    ListMenuContext ctx = ListMenuContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        ListMenuContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallMethod<ListMenuContext, ReadonlyListMenuRequest>(
+                        context,
+                        ctx,
+                        Counters.ListMenu,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyListMenuRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<ListMenuResponse>(ref ctx.Response);
+                        }
+                    );
+                    if (err.Err())
+                    {
+                        return (responseBytes, err);
+                    }
+                }
+                break;
+            case "/MenuService/RemoveMenu":
+            case "/api/v1/remove_menu":
+                {
+                    Interlocked.Increment(ref Counters.RemoveMenu.RequestTotal);
+                    RemoveMenuContext ctx = RemoveMenuContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        RemoveMenuContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallMethod<RemoveMenuContext, ReadonlyRemoveMenuRequest>(
+                        context,
+                        ctx,
+                        Counters.RemoveMenu,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyRemoveMenuRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<RemoveMenuResponse>(ref ctx.Response);
+                        }
+                    );
+                    if (err.Err())
+                    {
+                        return (responseBytes, err);
+                    }
+                }
+                break;
+            case "/MenuService/LoadMenuTree":
+            case "/api/v1/load_menu_tree":
+                {
+                    Interlocked.Increment(ref Counters.LoadMenuTree.RequestTotal);
+                    LoadMenuTreeContext ctx = LoadMenuTreeContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        LoadMenuTreeContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallMethod<LoadMenuTreeContext, ReadonlyLoadMenuTreeRequest>(
+                        context,
+                        ctx,
+                        Counters.LoadMenuTree,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyLoadMenuTreeRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<LoadMenuTreeResponse>(ref ctx.Response);
                         }
                     );
                     if (err.Err())
