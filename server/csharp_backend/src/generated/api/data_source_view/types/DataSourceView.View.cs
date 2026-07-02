@@ -19,10 +19,10 @@ namespace Generated.CSharpBackend.API.V1.DataSourceView;
 // ── Tag numbers and JSON keys for View ──────────────────────────────────
 internal struct ViewTags
 {
-    internal const int TagColumns = 2;
     internal const int TagTable = 1;
-    internal static ReadOnlySpan<byte> JsonKeyColumns => "columns"u8;
+    internal const int TagColumns = 2;
     internal static ReadOnlySpan<byte> JsonKeyTable => "table"u8;
+    internal static ReadOnlySpan<byte> JsonKeyColumns => "columns"u8;
 }
 
 // ============================================================================
@@ -31,16 +31,21 @@ internal struct ViewTags
 
 public partial struct View : IResettable, IEncoder
 {
-    [JsonPropertyName("columns")]
-    public List<Column> Columns;
     [JsonPropertyName("table")]
     public string Table;
+    [JsonPropertyName("columns")]
+    public List<Column> Columns;
 
     // ── ProtobufSize ────────────────────────────────────────────────────────
 
     public readonly int ProtobufSize()
     {
         int _size = 0;
+        if (!string.IsNullOrEmpty(Table))
+        {
+            int _lenTable = Encoding.UTF8.GetByteCount(Table);
+            _size += 1 /* TagSize(ViewTags.TagTable, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_lenTable) | 1UL) + 6) / 7 + (_lenTable));
+        }
         if (Columns != null && Columns.Count > 0)
         {
             foreach (var _mvColumns in Columns)
@@ -50,11 +55,6 @@ public partial struct View : IResettable, IEncoder
                     _size += 1 /* TagSize(ViewTags.TagColumns, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_subSizeColumns) | 1UL) + 6) / 7 + (_subSizeColumns));
             }
         }
-        if (!string.IsNullOrEmpty(Table))
-        {
-            int _lenTable = Encoding.UTF8.GetByteCount(Table);
-            _size += 1 /* TagSize(ViewTags.TagTable, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_lenTable) | 1UL) + 6) / 7 + (_lenTable));
-        }
         return _size;
     }
 
@@ -62,6 +62,11 @@ public partial struct View : IResettable, IEncoder
 
     public readonly Error ToProtobuf(ref RentedBuffer buf)
     {
+        if (!string.IsNullOrEmpty(Table))
+        {
+            WriteTag(ref buf, ViewTags.TagTable, WireTypeLenDelim);
+            WriteString(ref buf, Table);
+        }
         if (Columns != null && Columns.Count > 0)
         {
             foreach (var _mvColumns in Columns)
@@ -72,11 +77,6 @@ public partial struct View : IResettable, IEncoder
                 if (len>0) _mvColumns.ToProtobuf(ref buf);
             }
         }
-        if (!string.IsNullOrEmpty(Table))
-        {
-            WriteTag(ref buf, ViewTags.TagTable, WireTypeLenDelim);
-            WriteString(ref buf, Table);
-        }
         return default;
     }
 
@@ -86,6 +86,13 @@ public partial struct View : IResettable, IEncoder
     {
         buf.Append((byte)'{');
         bool _first = true;
+        if (!string.IsNullOrEmpty(Table))
+        {
+            if (!_first) buf.Append((byte)','); _first = false;
+            buf.Append((byte)'"'); buf.Append(ViewTags.JsonKeyTable); buf.Append("\":\""u8);
+            buf.AppendAsJsonEscapedString(Table);
+            buf.Append((byte)'"');
+        }
         if (Columns != null && Columns.Count > 0)
         {
             if (!_first) buf.Append((byte)','); _first = false;
@@ -98,13 +105,6 @@ public partial struct View : IResettable, IEncoder
             }
             buf.Append((byte)']');
         }
-        if (!string.IsNullOrEmpty(Table))
-        {
-            if (!_first) buf.Append((byte)','); _first = false;
-            buf.Append((byte)'"'); buf.Append(ViewTags.JsonKeyTable); buf.Append("\":\""u8);
-            buf.AppendAsJsonEscapedString(Table);
-            buf.Append((byte)'"');
-        }
         buf.Append((byte)'}');
     }
 
@@ -112,8 +112,8 @@ public partial struct View : IResettable, IEncoder
 
     public void Reset()
     {
-        Columns?.Clear();
         Table = string.Empty;
+        Columns?.Clear();
     }
 }
 

@@ -22,10 +22,10 @@ namespace Generated.CSharpBackend.API.V1.DataSourceView;
 
 public partial struct ReadonlyView : IResettable, IDecoder
 {
-    [JsonPropertyName("columns")]
-    public List<ReadonlyColumn> Columns;
     [JsonPropertyName("table")]
     public string Table;
+    [JsonPropertyName("columns")]
+    public List<ReadonlyColumn> Columns;
 
     // ── FromProtobuf ─────────────────────────────────────────────────────────
 
@@ -45,6 +45,15 @@ public partial struct ReadonlyView : IResettable, IDecoder
             int _wireType = (int)(_tagRaw & 7);
             switch (_fieldNum)
             {
+                case ViewTags.TagTable: // Table
+                    {
+                        if (!TryReadVarint(binary, _pos, out ulong _slenTable, out int _slbTable))
+                            return Error.WithLoc(1, "bad string Table");
+                        _pos += _slbTable;
+                        this.Table = Encoding.UTF8.GetString(binary.Slice(_pos, (int)_slenTable));
+                        _pos += (int)_slenTable;
+                    }
+                    break;
                 case ViewTags.TagColumns: // Columns
                     {
                         // repeated non-packable
@@ -56,15 +65,6 @@ public partial struct ReadonlyView : IResettable, IDecoder
                         var _rsuberrColumns = _rsubColumns.FromProtobuf(binary.Slice(_pos, (int)_rmlenColumns));
                         if (_rsuberrColumns.Err()) return _rsuberrColumns;
                         _ColumnsList.Add(_rsubColumns); _pos += (int)_rmlenColumns;
-                    }
-                    break;
-                case ViewTags.TagTable: // Table
-                    {
-                        if (!TryReadVarint(binary, _pos, out ulong _slenTable, out int _slbTable))
-                            return Error.WithLoc(1, "bad string Table");
-                        _pos += _slbTable;
-                        this.Table = Encoding.UTF8.GetString(binary.Slice(_pos, (int)_slenTable));
-                        _pos += (int)_slenTable;
                     }
                     break;
                 default:
@@ -117,7 +117,9 @@ public partial struct ReadonlyView : IResettable, IDecoder
                 return Error.WithLoc(1, "expected property name");
             var _propSpan = reader.ValueSpan;
             if (!reader.Read()) return Error.WithLoc(1, "unexpected end");
-            if (_propSpan.SequenceEqual(ViewTags.JsonKeyColumns))
+            if (_propSpan.SequenceEqual(ViewTags.JsonKeyTable))
+                    this.Table = reader.GetString() ?? string.Empty;
+            else if (_propSpan.SequenceEqual(ViewTags.JsonKeyColumns))
                 {
                     _ColumnsList ??= new List<ReadonlyColumn>();
                     if (reader.TokenType == JsonTokenType.StartArray)
@@ -131,8 +133,6 @@ public partial struct ReadonlyView : IResettable, IDecoder
                         }
                     }
                 }
-            else if (_propSpan.SequenceEqual(ViewTags.JsonKeyTable))
-                    this.Table = reader.GetString() ?? string.Empty;
             else { reader.Skip(); }
         }
         this.Columns = _ColumnsList;
@@ -143,6 +143,7 @@ public partial struct ReadonlyView : IResettable, IDecoder
 
     public void Clone(ref View dst)
     {
+        dst.Table = Table;
         if (dst.Columns == null)
             dst.Columns = new List<Column>(Columns?.Count ?? 0);
         else
@@ -154,15 +155,14 @@ public partial struct ReadonlyView : IResettable, IDecoder
                 _itemColumns.Clone(ref _eColumns);
                 dst.Columns.Add(_eColumns);
             }
-        dst.Table = Table;
     }
 
     // ── Reset ─────────────────────────────────────────────────────────────────
 
     public void Reset()
     {
-        Columns?.Clear();
         Table = string.Empty;
+        Columns?.Clear();
     }
 }
 

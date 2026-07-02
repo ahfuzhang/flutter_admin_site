@@ -22,10 +22,10 @@ namespace Generated.CSharpBackend.API.V1.DataSourceView;
 
 public partial struct ReadonlyDataSourceView : IResettable, IDecoder
 {
-    [JsonPropertyName("defines")]
-    public ReadonlyView Defines;
     [JsonPropertyName("view_name")]
     public string ViewName;
+    [JsonPropertyName("defines")]
+    public ReadonlyView Defines;
     [JsonPropertyName("view_id")]
     public ulong ViewId;
     [JsonPropertyName("data_source_id")]
@@ -49,6 +49,15 @@ public partial struct ReadonlyDataSourceView : IResettable, IDecoder
             int _wireType = (int)(_tagRaw & 7);
             switch (_fieldNum)
             {
+                case DataSourceViewTags.TagViewName: // ViewName
+                    {
+                        if (!TryReadVarint(binary, _pos, out ulong _slenViewName, out int _slbViewName))
+                            return Error.WithLoc(1, "bad string ViewName");
+                        _pos += _slbViewName;
+                        this.ViewName = Encoding.UTF8.GetString(binary.Slice(_pos, (int)_slenViewName));
+                        _pos += (int)_slenViewName;
+                    }
+                    break;
                 case DataSourceViewTags.TagDefines: // Defines
                     {
                         if (!TryReadVarint(binary, _pos, out ulong _mlenDefines, out int _mlbDefines))
@@ -57,15 +66,6 @@ public partial struct ReadonlyDataSourceView : IResettable, IDecoder
                         var _subErrDefines = this.Defines.FromProtobuf(binary.Slice(_pos, (int)_mlenDefines));
                         if (_subErrDefines.Err()) return _subErrDefines;
                         _pos += (int)_mlenDefines;
-                    }
-                    break;
-                case DataSourceViewTags.TagViewName: // ViewName
-                    {
-                        if (!TryReadVarint(binary, _pos, out ulong _slenViewName, out int _slbViewName))
-                            return Error.WithLoc(1, "bad string ViewName");
-                        _pos += _slbViewName;
-                        this.ViewName = Encoding.UTF8.GetString(binary.Slice(_pos, (int)_slenViewName));
-                        _pos += (int)_slenViewName;
                     }
                     break;
                 case DataSourceViewTags.TagViewId: // ViewId
@@ -142,13 +142,13 @@ public partial struct ReadonlyDataSourceView : IResettable, IDecoder
                 return Error.WithLoc(1, "expected property name");
             var _propSpan = reader.ValueSpan;
             if (!reader.Read()) return Error.WithLoc(1, "unexpected end");
-            if (_propSpan.SequenceEqual(DataSourceViewTags.JsonKeyDefines))
+            if (_propSpan.SequenceEqual(DataSourceViewTags.JsonKeyViewName))
+                    this.ViewName = reader.GetString() ?? string.Empty;
+            else if (_propSpan.SequenceEqual(DataSourceViewTags.JsonKeyDefines))
                 {
                     var _jerrDefines = this.Defines.FromJSONReader(ref reader);
                     if (_jerrDefines.Err()) return _jerrDefines;
                 }
-            else if (_propSpan.SequenceEqual(DataSourceViewTags.JsonKeyViewName))
-                    this.ViewName = reader.GetString() ?? string.Empty;
             else if (_propSpan.SequenceEqual(DataSourceViewTags.JsonKeyViewId))
                     { if (!Utf8Parser.TryParse(reader.ValueSpan, out ulong _fulViewId, out _)) return Error.WithLoc(1, "bad ViewId"); this.ViewId = _fulViewId; }
             else if (_propSpan.SequenceEqual(DataSourceViewTags.JsonKeyDataSourceId))
@@ -164,8 +164,8 @@ public partial struct ReadonlyDataSourceView : IResettable, IDecoder
 
     public void Clone(ref DataSourceView dst)
     {
-        Defines.Clone(ref dst.Defines);
         dst.ViewName = ViewName;
+        Defines.Clone(ref dst.Defines);
         dst.ViewId = ViewId;
         dst.DataSourceId = DataSourceId;
         dst.RoleId = RoleId;
@@ -175,8 +175,8 @@ public partial struct ReadonlyDataSourceView : IResettable, IDecoder
 
     public void Reset()
     {
-        Defines.Reset();
         ViewName = string.Empty;
+        Defines.Reset();
         ViewId = 0;
         DataSourceId = 0;
         RoleId = 0;

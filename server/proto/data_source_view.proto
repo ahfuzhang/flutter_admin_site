@@ -13,11 +13,26 @@ option csharp_namespace = "Generated.CSharpBackend.API.V1.DataSourceView";
 
 */
 
+enum ColumnType {
+  COLUMN_TYPE_UNSPECIFIED = 0;
+  COLUMN_TYPE_STRING = 1;
+  COLUMN_TYPE_INT64 = 2;
+  COLUMN_TYPE_UINT64 = 3;
+  COLUMN_TYPE_FLOAT64 = 4;
+  COLUMN_TYPE_BOOL = 5;
+  COLUMN_TYPE_DATE = 6;
+  COLUMN_TYPE_DATETIME = 7;
+  COLUMN_TYPE_BASE64 = 8;
+  COLUMN_TYPE_JSON = 9;
+  COLUMN_TYPE_YAML = 10;
+}
+
 message Column {
   string name = 1; // 数据库中的名字
   string english_name = 2; // 用户端看到的英文名
   string cn_name = 3; // 中文名
-  string db_data_type = 4; // 数据库中的类型
+  ColumnType column_type = 4; // 数据库中的类型
+  string comment = 5; // 注释
 }
 
 // 定义对一张表的视图
@@ -76,6 +91,18 @@ message RemoveDataSourceViewResponse {
   string message = 2;
 }
 
+message QueryTableMetaRequest {
+  string session_id = 1;
+  uint64 data_source_id = 2;
+  string table_name = 3;
+}
+
+message QueryTableMetaResponse {
+  int32 code = 1;
+  string message = 2;
+  repeated Column columns = 3;
+}
+
 service DataSourceViewService {
   // @path=/api/v1/add_data_source_view
   rpc AddDataSourceView(AddDataSourceViewRequest) returns (AddDataSourceViewResponse) {}
@@ -88,4 +115,7 @@ service DataSourceViewService {
 
   // @path=/api/v1/remove_data_source_view
   rpc RemoveDataSourceView(RemoveDataSourceViewRequest) returns (RemoveDataSourceViewResponse) {}
+
+  // @path=/api/v1/query_table_meta
+  rpc QueryTableMeta(QueryTableMetaRequest) returns (QueryTableMetaResponse) {}
 }

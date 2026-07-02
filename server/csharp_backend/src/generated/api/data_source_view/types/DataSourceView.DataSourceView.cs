@@ -19,13 +19,13 @@ namespace Generated.CSharpBackend.API.V1.DataSourceView;
 // ── Tag numbers and JSON keys for DataSourceView ──────────────────────────────────
 internal struct DataSourceViewTags
 {
-    internal const int TagDefines = 5;
     internal const int TagViewName = 2;
+    internal const int TagDefines = 5;
     internal const int TagViewId = 1;
     internal const int TagDataSourceId = 3;
     internal const int TagRoleId = 4;
-    internal static ReadOnlySpan<byte> JsonKeyDefines => "defines"u8;
     internal static ReadOnlySpan<byte> JsonKeyViewName => "view_name"u8;
+    internal static ReadOnlySpan<byte> JsonKeyDefines => "defines"u8;
     internal static ReadOnlySpan<byte> JsonKeyViewId => "view_id"u8;
     internal static ReadOnlySpan<byte> JsonKeyDataSourceId => "data_source_id"u8;
     internal static ReadOnlySpan<byte> JsonKeyRoleId => "role_id"u8;
@@ -37,10 +37,10 @@ internal struct DataSourceViewTags
 
 public partial struct DataSourceView : IResettable, IEncoder
 {
-    [JsonPropertyName("defines")]
-    public View Defines;
     [JsonPropertyName("view_name")]
     public string ViewName;
+    [JsonPropertyName("defines")]
+    public View Defines;
     [JsonPropertyName("view_id")]
     public ulong ViewId;
     [JsonPropertyName("data_source_id")]
@@ -53,15 +53,15 @@ public partial struct DataSourceView : IResettable, IEncoder
     public readonly int ProtobufSize()
     {
         int _size = 0;
-        {
-            int _subSizeDefines = Defines.ProtobufSize();
-            if (_subSizeDefines > 0)
-                _size += 1 /* TagSize(DataSourceViewTags.TagDefines, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_subSizeDefines) | 1UL) + 6) / 7 + (_subSizeDefines));
-        }
         if (!string.IsNullOrEmpty(ViewName))
         {
             int _lenViewName = Encoding.UTF8.GetByteCount(ViewName);
             _size += 1 /* TagSize(DataSourceViewTags.TagViewName, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_lenViewName) | 1UL) + 6) / 7 + (_lenViewName));
+        }
+        {
+            int _subSizeDefines = Defines.ProtobufSize();
+            if (_subSizeDefines > 0)
+                _size += 1 /* TagSize(DataSourceViewTags.TagDefines, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_subSizeDefines) | 1UL) + 6) / 7 + (_subSizeDefines));
         }
         if (ViewId != 0)
         {
@@ -82,6 +82,11 @@ public partial struct DataSourceView : IResettable, IEncoder
 
     public readonly Error ToProtobuf(ref RentedBuffer buf)
     {
+        if (!string.IsNullOrEmpty(ViewName))
+        {
+            WriteTag(ref buf, DataSourceViewTags.TagViewName, WireTypeLenDelim);
+            WriteString(ref buf, ViewName);
+        }
         {
             int len = Defines.ProtobufSize();
             if (len>0)
@@ -90,11 +95,6 @@ public partial struct DataSourceView : IResettable, IEncoder
                 WriteVarint(ref buf, (ulong)len);
                 Defines.ToProtobuf(ref buf);
             }
-        }
-        if (!string.IsNullOrEmpty(ViewName))
-        {
-            WriteTag(ref buf, DataSourceViewTags.TagViewName, WireTypeLenDelim);
-            WriteString(ref buf, ViewName);
         }
         if (ViewId != 0)
         {
@@ -120,17 +120,17 @@ public partial struct DataSourceView : IResettable, IEncoder
     {
         buf.Append((byte)'{');
         bool _first = true;
-        {
-            if (!_first) buf.Append((byte)','); _first = false;
-            buf.Append((byte)'"'); buf.Append(DataSourceViewTags.JsonKeyDefines); buf.Append("\":"u8);
-            Defines.ToJSON(ref buf);
-        }
         if (!string.IsNullOrEmpty(ViewName))
         {
             if (!_first) buf.Append((byte)','); _first = false;
             buf.Append((byte)'"'); buf.Append(DataSourceViewTags.JsonKeyViewName); buf.Append("\":\""u8);
             buf.AppendAsJsonEscapedString(ViewName);
             buf.Append((byte)'"');
+        }
+        {
+            if (!_first) buf.Append((byte)','); _first = false;
+            buf.Append((byte)'"'); buf.Append(DataSourceViewTags.JsonKeyDefines); buf.Append("\":"u8);
+            Defines.ToJSON(ref buf);
         }
         if (ViewId != 0)
         {
@@ -160,8 +160,8 @@ public partial struct DataSourceView : IResettable, IEncoder
 
     public void Reset()
     {
-        Defines.Reset();
         ViewName = string.Empty;
+        Defines.Reset();
         ViewId = 0;
         DataSourceId = 0;
         RoleId = 0;

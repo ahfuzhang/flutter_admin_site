@@ -28,8 +28,10 @@ public partial struct ReadonlyColumn : IResettable, IDecoder
     public string EnglishName;
     [JsonPropertyName("cn_name")]
     public string CnName;
-    [JsonPropertyName("db_data_type")]
-    public string DbDataType;
+    [JsonPropertyName("comment")]
+    public string Comment;
+    [JsonPropertyName("column_type")]
+    public ColumnType ColumnType;
 
     // ── FromProtobuf ─────────────────────────────────────────────────────────
 
@@ -74,13 +76,22 @@ public partial struct ReadonlyColumn : IResettable, IDecoder
                         _pos += (int)_slenCnName;
                     }
                     break;
-                case ColumnTags.TagDbDataType: // DbDataType
+                case ColumnTags.TagComment: // Comment
                     {
-                        if (!TryReadVarint(binary, _pos, out ulong _slenDbDataType, out int _slbDbDataType))
-                            return Error.WithLoc(1, "bad string DbDataType");
-                        _pos += _slbDbDataType;
-                        this.DbDataType = Encoding.UTF8.GetString(binary.Slice(_pos, (int)_slenDbDataType));
-                        _pos += (int)_slenDbDataType;
+                        if (!TryReadVarint(binary, _pos, out ulong _slenComment, out int _slbComment))
+                            return Error.WithLoc(1, "bad string Comment");
+                        _pos += _slbComment;
+                        this.Comment = Encoding.UTF8.GetString(binary.Slice(_pos, (int)_slenComment));
+                        _pos += (int)_slenComment;
+                    }
+                    break;
+                case ColumnTags.TagColumnType: // ColumnType
+                    {
+                        // varint / enum
+                        if (!TryReadVarint(binary, _pos, out ulong _varvColumnType, out int _varbColumnType))
+                            return Error.WithLoc(1, "bad varint ColumnType");
+                        this.ColumnType = (ColumnType)_varvColumnType;
+                        _pos += _varbColumnType;
                     }
                     break;
                 default:
@@ -136,8 +147,10 @@ public partial struct ReadonlyColumn : IResettable, IDecoder
                     this.EnglishName = reader.GetString() ?? string.Empty;
             else if (_propSpan.SequenceEqual(ColumnTags.JsonKeyCnName))
                     this.CnName = reader.GetString() ?? string.Empty;
-            else if (_propSpan.SequenceEqual(ColumnTags.JsonKeyDbDataType))
-                    this.DbDataType = reader.GetString() ?? string.Empty;
+            else if (_propSpan.SequenceEqual(ColumnTags.JsonKeyComment))
+                    this.Comment = reader.GetString() ?? string.Empty;
+            else if (_propSpan.SequenceEqual(ColumnTags.JsonKeyColumnType))
+                    { if (!Utf8Parser.TryParse(reader.ValueSpan, out int _evColumnType, out _)) return Error.WithLoc(1, "bad ColumnType"); this.ColumnType = (ColumnType)_evColumnType; }
             else { reader.Skip(); }
         }
         return default;
@@ -150,7 +163,8 @@ public partial struct ReadonlyColumn : IResettable, IDecoder
         dst.Name = Name;
         dst.EnglishName = EnglishName;
         dst.CnName = CnName;
-        dst.DbDataType = DbDataType;
+        dst.Comment = Comment;
+        dst.ColumnType = ColumnType;
     }
 
     // ── Reset ─────────────────────────────────────────────────────────────────
@@ -160,7 +174,8 @@ public partial struct ReadonlyColumn : IResettable, IDecoder
         Name = string.Empty;
         EnglishName = string.Empty;
         CnName = string.Empty;
-        DbDataType = string.Empty;
+        Comment = string.Empty;
+        ColumnType = 0;
     }
 }
 

@@ -15,6 +15,32 @@ import 'dart:convert' as $convert;
 import 'dart:core' as $core;
 import 'dart:typed_data' as $typed_data;
 
+@$core.Deprecated('Use columnTypeDescriptor instead')
+const ColumnType$json = {
+  '1': 'ColumnType',
+  '2': [
+    {'1': 'COLUMN_TYPE_UNSPECIFIED', '2': 0},
+    {'1': 'COLUMN_TYPE_STRING', '2': 1},
+    {'1': 'COLUMN_TYPE_INT64', '2': 2},
+    {'1': 'COLUMN_TYPE_UINT64', '2': 3},
+    {'1': 'COLUMN_TYPE_FLOAT64', '2': 4},
+    {'1': 'COLUMN_TYPE_BOOL', '2': 5},
+    {'1': 'COLUMN_TYPE_DATE', '2': 6},
+    {'1': 'COLUMN_TYPE_DATETIME', '2': 7},
+    {'1': 'COLUMN_TYPE_BASE64', '2': 8},
+    {'1': 'COLUMN_TYPE_JSON', '2': 9},
+    {'1': 'COLUMN_TYPE_YAML', '2': 10},
+  ],
+};
+
+/// Descriptor for `ColumnType`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List columnTypeDescriptor = $convert.base64Decode(
+    'CgpDb2x1bW5UeXBlEhsKF0NPTFVNTl9UWVBFX1VOU1BFQ0lGSUVEEAASFgoSQ09MVU1OX1RZUE'
+    'VfU1RSSU5HEAESFQoRQ09MVU1OX1RZUEVfSU5UNjQQAhIWChJDT0xVTU5fVFlQRV9VSU5UNjQQ'
+    'AxIXChNDT0xVTU5fVFlQRV9GTE9BVDY0EAQSFAoQQ09MVU1OX1RZUEVfQk9PTBAFEhQKEENPTF'
+    'VNTl9UWVBFX0RBVEUQBhIYChRDT0xVTU5fVFlQRV9EQVRFVElNRRAHEhYKEkNPTFVNTl9UWVBF'
+    'X0JBU0U2NBAIEhQKEENPTFVNTl9UWVBFX0pTT04QCRIUChBDT0xVTU5fVFlQRV9ZQU1MEAo=');
+
 @$core.Deprecated('Use columnDescriptor instead')
 const Column$json = {
   '1': 'Column',
@@ -22,15 +48,24 @@ const Column$json = {
     {'1': 'name', '3': 1, '4': 1, '5': 9, '10': 'name'},
     {'1': 'english_name', '3': 2, '4': 1, '5': 9, '10': 'englishName'},
     {'1': 'cn_name', '3': 3, '4': 1, '5': 9, '10': 'cnName'},
-    {'1': 'db_data_type', '3': 4, '4': 1, '5': 9, '10': 'dbDataType'},
+    {
+      '1': 'column_type',
+      '3': 4,
+      '4': 1,
+      '5': 14,
+      '6': '.csharp_backend.ColumnType',
+      '10': 'columnType'
+    },
+    {'1': 'comment', '3': 5, '4': 1, '5': 9, '10': 'comment'},
   ],
 };
 
 /// Descriptor for `Column`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List columnDescriptor = $convert.base64Decode(
     'CgZDb2x1bW4SEgoEbmFtZRgBIAEoCVIEbmFtZRIhCgxlbmdsaXNoX25hbWUYAiABKAlSC2VuZ2'
-    'xpc2hOYW1lEhcKB2NuX25hbWUYAyABKAlSBmNuTmFtZRIgCgxkYl9kYXRhX3R5cGUYBCABKAlS'
-    'CmRiRGF0YVR5cGU=');
+    'xpc2hOYW1lEhcKB2NuX25hbWUYAyABKAlSBmNuTmFtZRI7Cgtjb2x1bW5fdHlwZRgEIAEoDjIa'
+    'LmNzaGFycF9iYWNrZW5kLkNvbHVtblR5cGVSCmNvbHVtblR5cGUSGAoHY29tbWVudBgFIAEoCV'
+    'IHY29tbWVudA==');
 
 @$core.Deprecated('Use viewDescriptor instead')
 const View$json = {
@@ -223,6 +258,45 @@ final $typed_data.Uint8List removeDataSourceViewResponseDescriptor =
         'ChxSZW1vdmVEYXRhU291cmNlVmlld1Jlc3BvbnNlEhIKBGNvZGUYASABKAVSBGNvZGUSGAoHbW'
         'Vzc2FnZRgCIAEoCVIHbWVzc2FnZQ==');
 
+@$core.Deprecated('Use queryTableMetaRequestDescriptor instead')
+const QueryTableMetaRequest$json = {
+  '1': 'QueryTableMetaRequest',
+  '2': [
+    {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
+    {'1': 'data_source_id', '3': 2, '4': 1, '5': 4, '10': 'dataSourceId'},
+    {'1': 'table_name', '3': 3, '4': 1, '5': 9, '10': 'tableName'},
+  ],
+};
+
+/// Descriptor for `QueryTableMetaRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List queryTableMetaRequestDescriptor = $convert.base64Decode(
+    'ChVRdWVyeVRhYmxlTWV0YVJlcXVlc3QSHQoKc2Vzc2lvbl9pZBgBIAEoCVIJc2Vzc2lvbklkEi'
+    'QKDmRhdGFfc291cmNlX2lkGAIgASgEUgxkYXRhU291cmNlSWQSHQoKdGFibGVfbmFtZRgDIAEo'
+    'CVIJdGFibGVOYW1l');
+
+@$core.Deprecated('Use queryTableMetaResponseDescriptor instead')
+const QueryTableMetaResponse$json = {
+  '1': 'QueryTableMetaResponse',
+  '2': [
+    {'1': 'code', '3': 1, '4': 1, '5': 5, '10': 'code'},
+    {'1': 'message', '3': 2, '4': 1, '5': 9, '10': 'message'},
+    {
+      '1': 'columns',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.csharp_backend.Column',
+      '10': 'columns'
+    },
+  ],
+};
+
+/// Descriptor for `QueryTableMetaResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List queryTableMetaResponseDescriptor = $convert.base64Decode(
+    'ChZRdWVyeVRhYmxlTWV0YVJlc3BvbnNlEhIKBGNvZGUYASABKAVSBGNvZGUSGAoHbWVzc2FnZR'
+    'gCIAEoCVIHbWVzc2FnZRIwCgdjb2x1bW5zGAMgAygLMhYuY3NoYXJwX2JhY2tlbmQuQ29sdW1u'
+    'Ugdjb2x1bW5z');
+
 const $core.Map<$core.String, $core.dynamic> DataSourceViewServiceBase$json = {
   '1': 'DataSourceViewService',
   '2': [
@@ -250,6 +324,12 @@ const $core.Map<$core.String, $core.dynamic> DataSourceViewServiceBase$json = {
       '3': '.csharp_backend.RemoveDataSourceViewResponse',
       '4': {}
     },
+    {
+      '1': 'QueryTableMeta',
+      '2': '.csharp_backend.QueryTableMetaRequest',
+      '3': '.csharp_backend.QueryTableMetaResponse',
+      '4': {}
+    },
   ],
 };
 
@@ -271,6 +351,8 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
       RemoveDataSourceViewRequest$json,
   '.csharp_backend.RemoveDataSourceViewResponse':
       RemoveDataSourceViewResponse$json,
+  '.csharp_backend.QueryTableMetaRequest': QueryTableMetaRequest$json,
+  '.csharp_backend.QueryTableMetaResponse': QueryTableMetaResponse$json,
 };
 
 /// Descriptor for `DataSourceViewService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -283,4 +365,6 @@ final $typed_data.Uint8List dataSourceViewServiceDescriptor = $convert.base64Dec
     'Fja2VuZC5Nb2RpZnlEYXRhU291cmNlVmlld1JlcXVlc3QaLC5jc2hhcnBfYmFja2VuZC5Nb2Rp'
     'ZnlEYXRhU291cmNlVmlld1Jlc3BvbnNlIgAScwoUUmVtb3ZlRGF0YVNvdXJjZVZpZXcSKy5jc2'
     'hhcnBfYmFja2VuZC5SZW1vdmVEYXRhU291cmNlVmlld1JlcXVlc3QaLC5jc2hhcnBfYmFja2Vu'
-    'ZC5SZW1vdmVEYXRhU291cmNlVmlld1Jlc3BvbnNlIgA=');
+    'ZC5SZW1vdmVEYXRhU291cmNlVmlld1Jlc3BvbnNlIgASYQoOUXVlcnlUYWJsZU1ldGESJS5jc2'
+    'hhcnBfYmFja2VuZC5RdWVyeVRhYmxlTWV0YVJlcXVlc3QaJi5jc2hhcnBfYmFja2VuZC5RdWVy'
+    'eVRhYmxlTWV0YVJlc3BvbnNlIgA=');

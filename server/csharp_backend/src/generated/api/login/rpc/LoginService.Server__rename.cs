@@ -223,7 +223,8 @@ public partial class LoginService // 这里是 service 的名字
             // 打日志
             ctx.L!.Warn(
                 Field.Int64("error_code"u8, 65535),
-                Field.String("message"u8, ex.Message)
+                Field.String("message"u8, ex.Message),
+                Field.String("stack_trace"u8, ex.StackTrace ?? "")
             );
             // 数据上报
             Interlocked.Increment(ref counters.ExceptionsTotal);
@@ -258,107 +259,126 @@ public partial class LoginService // 这里是 service 的名字
         }
         return (responseBytes, default);
     }
+    public static async Task<(byte[]?, Error)> GetGlobalConfigs(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.GetGlobalConfigs.RequestTotal);
+        GetGlobalConfigsContext ctx = GetGlobalConfigsContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            GetGlobalConfigsContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<GetGlobalConfigsContext, ReadonlyGetGlobalConfigsRequest>(
+            context,
+            ctx,
+            Counters.GetGlobalConfigs,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyGetGlobalConfigsRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<GetGlobalConfigsResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+    public static async Task<(byte[]?, Error)> Login(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.Login.RequestTotal);
+        LoginContext ctx = LoginContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            LoginContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<LoginContext, ReadonlyLoginRequest>(
+            context,
+            ctx,
+            Counters.Login,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyLoginRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<LoginResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+    public static async Task<(byte[]?, Error)> Logout(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.Logout.RequestTotal);
+        LogoutContext ctx = LogoutContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            LogoutContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<LogoutContext, ReadonlyLogoutRequest>(
+            context,
+            ctx,
+            Counters.Logout,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyLogoutRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<LogoutResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+
+    public static readonly Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>> PathToMethodMap = new Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>>()
+    {
+        { "/LoginService/GetGlobalConfigs", GetGlobalConfigs },
+        { "/api/v1/get_global_configs", GetGlobalConfigs },
+        { "/LoginService/Login", Login },
+        { "/api/v1/login", Login },
+        { "/LoginService/Logout", Logout },
+        { "/api/v1/logout", Logout },
+    };
 
     public static string? PathPrefix;
 
     public static async Task<(byte[]?, Error)> Route(HttpContext context, string path)
     {
-        byte[]? responseBytes;
-        Error err;
         switch (path)
         {
             case "/LoginService/GetGlobalConfigs":
             case "/api/v1/get_global_configs":
-                {
-                    Interlocked.Increment(ref Counters.GetGlobalConfigs.RequestTotal);
-                    GetGlobalConfigsContext ctx = GetGlobalConfigsContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        GetGlobalConfigsContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<GetGlobalConfigsContext, ReadonlyGetGlobalConfigsRequest>(
-                        context,
-                        ctx,
-                        Counters.GetGlobalConfigs,
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<ReadonlyGetGlobalConfigsRequest>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<GetGlobalConfigsResponse>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await GetGlobalConfigs(context);
             case "/LoginService/Login":
             case "/api/v1/login":
-                {
-                    Interlocked.Increment(ref Counters.Login.RequestTotal);
-                    LoginContext ctx = LoginContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        LoginContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<LoginContext, ReadonlyLoginRequest>(
-                        context,
-                        ctx,
-                        Counters.Login,
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<ReadonlyLoginRequest>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<LoginResponse>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await Login(context);
             case "/LoginService/Logout":
             case "/api/v1/logout":
-                {
-                    Interlocked.Increment(ref Counters.Logout.RequestTotal);
-                    LogoutContext ctx = LogoutContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        LogoutContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<LogoutContext, ReadonlyLogoutRequest>(
-                        context,
-                        ctx,
-                        Counters.Logout,
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<ReadonlyLogoutRequest>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<LogoutResponse>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await Logout(context);
             default:
                 // 多个 service 的时候，直接连续调用多个 Route 函数。上层根据是否返回 404 来知道有没有命中路径
                 return (null, new Error(code: 404, message:""));
         }
-        return (responseBytes, err);
     }
 
     // 当只有一个 service 的时候，直接调用这个函数

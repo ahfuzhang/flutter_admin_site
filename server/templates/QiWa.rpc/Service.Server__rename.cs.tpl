@@ -254,12 +254,55 @@ public partial class {{.ServiceName}} // 这里是 service 的名字
         return (responseBytes, default);
     }
 
+{{- range .Methods}}
+    public static async Task<(byte[]?, Error)> {{.MethodName}}(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.{{.MethodName}}.RequestTotal);
+        {{.MethodName}}Context ctx = {{.MethodName}}ContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            {{.MethodName}}ContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<{{.MethodName}}Context, Readonly{{.RequestType}}>(
+            context,
+            ctx,
+            Counters.{{.MethodName}},
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<Readonly{{.RequestType}}>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<{{.ResponseType}}>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+
+{{- end}}
+
+    public static readonly Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>> PathToMethodMap = new Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>>()
+    {
+{{- range .Methods}}
+{{- $method := .}}
+        { "/{{$.ServiceName}}/{{.MethodName}}", {{$method.MethodName}} },
+{{- range .Paths}}
+        { "{{.}}", {{$method.MethodName}} },
+{{- end}}
+{{- end}}
+    };
+
     public static string? PathPrefix;
 
     public static async Task<(byte[]?, Error)> Route(HttpContext context, string path)
     {
-        byte[]? responseBytes;
-        Error err;
         switch (path)
         {
 {{- range .Methods}}
@@ -267,39 +310,12 @@ public partial class {{.ServiceName}} // 这里是 service 的名字
 {{- range .Paths}}
             case "{{.}}":
 {{- end}}
-                {
-                    Interlocked.Increment(ref Counters.{{.MethodName}}.RequestTotal);
-                    {{.MethodName}}Context ctx = {{.MethodName}}ContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        {{.MethodName}}ContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<{{.MethodName}}Context, Readonly{{.RequestType}}>(
-                        context,
-                        ctx,
-                        Counters.{{.MethodName}},
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<Readonly{{.RequestType}}>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<{{.ResponseType}}>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await {{.MethodName}}(context);
 {{- end}}
             default:
                 // 多个 service 的时候，直接连续调用多个 Route 函数。上层根据是否返回 404 来知道有没有命中路径
                 return (null, new Error(code: 404, message:""));
         }
-        return (responseBytes, err);
     }
 
     // 当只有一个 service 的时候，直接调用这个函数

@@ -518,6 +518,10 @@ class _DataSourceFormDialogState extends State<_DataSourceFormDialog> {
   bool _submitting = false;
   String? _errorMessage;
 
+  bool _testing = false;
+  String? _testResultMessage;
+  bool _testSucceeded = false;
+
   @override
   void dispose() {
     _nameCtrl.dispose();
@@ -540,6 +544,71 @@ class _DataSourceFormDialogState extends State<_DataSourceFormDialog> {
     return null;
   }
 
+  DataSource _buildDataSource() {
+    return DataSource(
+      dataSourceId: widget.existing?.dataSourceId,
+      dataSourceName: _nameCtrl.text.trim(),
+      dataSourceHost: _hostCtrl.text.trim(),
+      dataSourcePort: int.parse(_portCtrl.text.trim()),
+      dataSourceUser: _userCtrl.text.trim(),
+      dataSourcePwd: _pwdCtrl.text,
+      dataSourceDb: _dbCtrl.text.trim(),
+      charset: _charsetCtrl.text.trim(),
+      maxPoolSize: int.parse(_maxPoolSizeCtrl.text.trim()),
+      connectionReset: _connectionReset,
+      connectionTimeOutSeconds: int.parse(_connTimeoutCtrl.text.trim()),
+      commandTimeoutSeconds: int.parse(_cmdTimeoutCtrl.text.trim()),
+      options: _optionsCtrl.text.trim(),
+    );
+  }
+
+  Future<void> _testConnection() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _testing = true;
+      _testResultMessage = null;
+    });
+
+    try {
+      final request = TestDataSourceRequest(
+        sessionId: widget.session.sessionId,
+        dataSource: _buildDataSource(),
+      );
+
+      final baseUrl = widget.session.siteUrl;
+      final normalizedUrl = baseUrl.endsWith('/') ? baseUrl : '$baseUrl/';
+      final uri = Uri.parse(normalizedUrl).resolve('api/v1/test_data_source');
+      final response = await http.post(
+        uri,
+        headers: {'Content-Type': 'application/protobuf'},
+        body: request.writeToBuffer(),
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = TestDataSourceResponse.fromBuffer(response.bodyBytes);
+        setState(() {
+          _testSucceeded = decoded.code == 0;
+          _testResultMessage = decoded.message.isNotEmpty
+              ? decoded.message
+              : (_testSucceeded ? 'Connection succeeded' : 'Error (code: ${decoded.code})');
+        });
+      } else {
+        setState(() {
+          _testSucceeded = false;
+          _testResultMessage = 'HTTP ${response.statusCode}: ${response.body}';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _testSucceeded = false;
+        _testResultMessage = 'Error: $e';
+      });
+    } finally {
+      if (mounted) setState(() => _testing = false);
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -549,21 +618,7 @@ class _DataSourceFormDialogState extends State<_DataSourceFormDialog> {
     });
 
     try {
-      final dataSource = DataSource(
-        dataSourceId: widget.existing?.dataSourceId,
-        dataSourceName: _nameCtrl.text.trim(),
-        dataSourceHost: _hostCtrl.text.trim(),
-        dataSourcePort: int.parse(_portCtrl.text.trim()),
-        dataSourceUser: _userCtrl.text.trim(),
-        dataSourcePwd: _pwdCtrl.text,
-        dataSourceDb: _dbCtrl.text.trim(),
-        charset: _charsetCtrl.text.trim(),
-        maxPoolSize: int.parse(_maxPoolSizeCtrl.text.trim()),
-        connectionReset: _connectionReset,
-        connectionTimeOutSeconds: int.parse(_connTimeoutCtrl.text.trim()),
-        commandTimeoutSeconds: int.parse(_cmdTimeoutCtrl.text.trim()),
-        options: _optionsCtrl.text.trim(),
-      );
+      final dataSource = _buildDataSource();
 
       final baseUrl = widget.session.siteUrl;
       final normalizedUrl = baseUrl.endsWith('/') ? baseUrl : '$baseUrl/';
@@ -689,6 +744,31 @@ class _DataSourceFormDialogState extends State<_DataSourceFormDialog> {
                     onChanged: (v) => setState(() => _connectionReset = v ?? false),
                   ),
                 ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    icon: _testing
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.cable, size: 18),
+                    label: const Text('Test Connection'),
+                    onPressed: _testing ? null : _testConnection,
+                  ),
+                ),
+                if (_testResultMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _testResultMessage!,
+                      style: TextStyle(
+                        color: _testSucceeded ? Colors.green : Colors.red,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

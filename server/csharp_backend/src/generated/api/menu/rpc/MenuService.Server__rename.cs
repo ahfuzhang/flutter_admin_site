@@ -266,136 +266,161 @@ public partial class MenuService // 这里是 service 的名字
         }
         return (responseBytes, default);
     }
+    public static async Task<(byte[]?, Error)> AddMenu(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.AddMenu.RequestTotal);
+        AddMenuContext ctx = AddMenuContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            AddMenuContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<AddMenuContext, ReadonlyAddMenuRequest>(
+            context,
+            ctx,
+            Counters.AddMenu,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyAddMenuRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<AddMenuResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+    public static async Task<(byte[]?, Error)> ListMenu(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.ListMenu.RequestTotal);
+        ListMenuContext ctx = ListMenuContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            ListMenuContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<ListMenuContext, ReadonlyListMenuRequest>(
+            context,
+            ctx,
+            Counters.ListMenu,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyListMenuRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<ListMenuResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+    public static async Task<(byte[]?, Error)> RemoveMenu(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.RemoveMenu.RequestTotal);
+        RemoveMenuContext ctx = RemoveMenuContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            RemoveMenuContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<RemoveMenuContext, ReadonlyRemoveMenuRequest>(
+            context,
+            ctx,
+            Counters.RemoveMenu,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyRemoveMenuRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<RemoveMenuResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+    public static async Task<(byte[]?, Error)> LoadMenuTree(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.LoadMenuTree.RequestTotal);
+        LoadMenuTreeContext ctx = LoadMenuTreeContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            LoadMenuTreeContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<LoadMenuTreeContext, ReadonlyLoadMenuTreeRequest>(
+            context,
+            ctx,
+            Counters.LoadMenuTree,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyLoadMenuTreeRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<LoadMenuTreeResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+
+    public static readonly Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>> PathToMethodMap = new Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>>()
+    {
+        { "/MenuService/AddMenu", AddMenu },
+        { "/api/v1/add_menu", AddMenu },
+        { "/MenuService/ListMenu", ListMenu },
+        { "/api/v1/list_menu", ListMenu },
+        { "/MenuService/RemoveMenu", RemoveMenu },
+        { "/api/v1/remove_menu", RemoveMenu },
+        { "/MenuService/LoadMenuTree", LoadMenuTree },
+        { "/api/v1/load_menu_tree", LoadMenuTree },
+    };
 
     public static string? PathPrefix;
 
     public static async Task<(byte[]?, Error)> Route(HttpContext context, string path)
     {
-        byte[]? responseBytes;
-        Error err;
         switch (path)
         {
             case "/MenuService/AddMenu":
             case "/api/v1/add_menu":
-                {
-                    Interlocked.Increment(ref Counters.AddMenu.RequestTotal);
-                    AddMenuContext ctx = AddMenuContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        AddMenuContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<AddMenuContext, ReadonlyAddMenuRequest>(
-                        context,
-                        ctx,
-                        Counters.AddMenu,
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<ReadonlyAddMenuRequest>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<AddMenuResponse>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await AddMenu(context);
             case "/MenuService/ListMenu":
             case "/api/v1/list_menu":
-                {
-                    Interlocked.Increment(ref Counters.ListMenu.RequestTotal);
-                    ListMenuContext ctx = ListMenuContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        ListMenuContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<ListMenuContext, ReadonlyListMenuRequest>(
-                        context,
-                        ctx,
-                        Counters.ListMenu,
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<ReadonlyListMenuRequest>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<ListMenuResponse>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await ListMenu(context);
             case "/MenuService/RemoveMenu":
             case "/api/v1/remove_menu":
-                {
-                    Interlocked.Increment(ref Counters.RemoveMenu.RequestTotal);
-                    RemoveMenuContext ctx = RemoveMenuContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        RemoveMenuContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<RemoveMenuContext, ReadonlyRemoveMenuRequest>(
-                        context,
-                        ctx,
-                        Counters.RemoveMenu,
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<ReadonlyRemoveMenuRequest>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<RemoveMenuResponse>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await RemoveMenu(context);
             case "/MenuService/LoadMenuTree":
             case "/api/v1/load_menu_tree":
-                {
-                    Interlocked.Increment(ref Counters.LoadMenuTree.RequestTotal);
-                    LoadMenuTreeContext ctx = LoadMenuTreeContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        LoadMenuTreeContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<LoadMenuTreeContext, ReadonlyLoadMenuTreeRequest>(
-                        context,
-                        ctx,
-                        Counters.LoadMenuTree,
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<ReadonlyLoadMenuTreeRequest>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<LoadMenuTreeResponse>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await LoadMenuTree(context);
             default:
                 // 多个 service 的时候，直接连续调用多个 Route 函数。上层根据是否返回 404 来知道有没有命中路径
                 return (null, new Error(code: 404, message:""));
         }
-        return (responseBytes, err);
     }
 
     // 当只有一个 service 的时候，直接调用这个函数

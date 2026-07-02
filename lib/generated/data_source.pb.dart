@@ -758,6 +758,143 @@ class RemoveDataSourceResponse extends $pb.GeneratedMessage {
   void clearMessage() => $_clearField(2);
 }
 
+class TestDataSourceRequest extends $pb.GeneratedMessage {
+  factory TestDataSourceRequest({
+    $core.String? sessionId,
+    DataSource? dataSource,
+  }) {
+    final result = create();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (dataSource != null) result.dataSource = dataSource;
+    return result;
+  }
+
+  TestDataSourceRequest._();
+
+  factory TestDataSourceRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory TestDataSourceRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TestDataSourceRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..aOM<DataSource>(2, _omitFieldNames ? '' : 'dataSource',
+        subBuilder: DataSource.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TestDataSourceRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TestDataSourceRequest copyWith(
+          void Function(TestDataSourceRequest) updates) =>
+      super.copyWith((message) => updates(message as TestDataSourceRequest))
+          as TestDataSourceRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static TestDataSourceRequest create() => TestDataSourceRequest._();
+  @$core.override
+  TestDataSourceRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static TestDataSourceRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<TestDataSourceRequest>(create);
+  static TestDataSourceRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  DataSource get dataSource => $_getN(1);
+  @$pb.TagNumber(2)
+  set dataSource(DataSource value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDataSource() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDataSource() => $_clearField(2);
+  @$pb.TagNumber(2)
+  DataSource ensureDataSource() => $_ensure(1);
+}
+
+class TestDataSourceResponse extends $pb.GeneratedMessage {
+  factory TestDataSourceResponse({
+    $core.int? code,
+    $core.String? message,
+  }) {
+    final result = create();
+    if (code != null) result.code = code;
+    if (message != null) result.message = message;
+    return result;
+  }
+
+  TestDataSourceResponse._();
+
+  factory TestDataSourceResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory TestDataSourceResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TestDataSourceResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'code')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TestDataSourceResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TestDataSourceResponse copyWith(
+          void Function(TestDataSourceResponse) updates) =>
+      super.copyWith((message) => updates(message as TestDataSourceResponse))
+          as TestDataSourceResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static TestDataSourceResponse create() => TestDataSourceResponse._();
+  @$core.override
+  TestDataSourceResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static TestDataSourceResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<TestDataSourceResponse>(create);
+  static TestDataSourceResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get code => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set code($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCode() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+}
+
 class DataSourceServiceApi {
   final $pb.RpcClient _client;
 
@@ -786,6 +923,12 @@ class DataSourceServiceApi {
           $pb.ClientContext? ctx, RemoveDataSourceRequest request) =>
       _client.invoke<RemoveDataSourceResponse>(ctx, 'DataSourceService',
           'RemoveDataSource', request, RemoveDataSourceResponse());
+
+  /// @path=/api/v1/test_data_source
+  $async.Future<TestDataSourceResponse> testDataSource(
+          $pb.ClientContext? ctx, TestDataSourceRequest request) =>
+      _client.invoke<TestDataSourceResponse>(ctx, 'DataSourceService',
+          'TestDataSource', request, TestDataSourceResponse());
 }
 
 const $core.bool _omitFieldNames =

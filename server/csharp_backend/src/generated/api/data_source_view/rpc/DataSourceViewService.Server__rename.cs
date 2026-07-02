@@ -88,6 +88,7 @@ public class DataSourceViewServiceCounters : QiWa.Metrics.IMetricFormatter
     public APICounters ListDataSourceView = new APICounters("DataSourceViewService", "ListDataSourceView");
     public APICounters ModifyDataSourceView = new APICounters("DataSourceViewService", "ModifyDataSourceView");
     public APICounters RemoveDataSourceView = new APICounters("DataSourceViewService", "RemoveDataSourceView");
+    public APICounters QueryTableMeta = new APICounters("DataSourceViewService", "QueryTableMeta");
 
     public void ToPrometheusText(ref RentedBuffer buf)
     {
@@ -95,6 +96,7 @@ public class DataSourceViewServiceCounters : QiWa.Metrics.IMetricFormatter
         ListDataSourceView.ToPrometheusText(ref buf);
         ModifyDataSourceView.ToPrometheusText(ref buf);
         RemoveDataSourceView.ToPrometheusText(ref buf);
+        QueryTableMeta.ToPrometheusText(ref buf);
     }
 
     public void Sum(DataSourceViewServiceCounters dst)
@@ -103,6 +105,7 @@ public class DataSourceViewServiceCounters : QiWa.Metrics.IMetricFormatter
         ListDataSourceView.Sum(dst.ListDataSourceView);
         ModifyDataSourceView.Sum(dst.ModifyDataSourceView);
         RemoveDataSourceView.Sum(dst.RemoveDataSourceView);
+        QueryTableMeta.Sum(dst.QueryTableMeta);
     }
 }
 
@@ -122,6 +125,10 @@ public partial class DataSourceViewService // 这里是 service 的名字
     );
     internal static readonly DefaultObjectPool<RemoveDataSourceViewContext> RemoveDataSourceViewContextPool = new DefaultObjectPool<RemoveDataSourceViewContext>(
         new ContextObjectPolicy<RemoveDataSourceViewContext>(),
+        maximumRetained: ServerConfig.MaxCocurrentCount
+    );
+    internal static readonly DefaultObjectPool<QueryTableMetaContext> QueryTableMetaContextPool = new DefaultObjectPool<QueryTableMetaContext>(
+        new ContextObjectPolicy<QueryTableMetaContext>(),
         maximumRetained: ServerConfig.MaxCocurrentCount
     );
 
@@ -266,136 +273,196 @@ public partial class DataSourceViewService // 这里是 service 的名字
         }
         return (responseBytes, default);
     }
+    public static async Task<(byte[]?, Error)> AddDataSourceView(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.AddDataSourceView.RequestTotal);
+        AddDataSourceViewContext ctx = AddDataSourceViewContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            AddDataSourceViewContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<AddDataSourceViewContext, ReadonlyAddDataSourceViewRequest>(
+            context,
+            ctx,
+            Counters.AddDataSourceView,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyAddDataSourceViewRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<AddDataSourceViewResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+    public static async Task<(byte[]?, Error)> ListDataSourceView(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.ListDataSourceView.RequestTotal);
+        ListDataSourceViewContext ctx = ListDataSourceViewContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            ListDataSourceViewContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<ListDataSourceViewContext, ReadonlyListDataSourceViewRequest>(
+            context,
+            ctx,
+            Counters.ListDataSourceView,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyListDataSourceViewRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<ListDataSourceViewResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+    public static async Task<(byte[]?, Error)> ModifyDataSourceView(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.ModifyDataSourceView.RequestTotal);
+        ModifyDataSourceViewContext ctx = ModifyDataSourceViewContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            ModifyDataSourceViewContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<ModifyDataSourceViewContext, ReadonlyModifyDataSourceViewRequest>(
+            context,
+            ctx,
+            Counters.ModifyDataSourceView,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyModifyDataSourceViewRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<ModifyDataSourceViewResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+    public static async Task<(byte[]?, Error)> RemoveDataSourceView(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.RemoveDataSourceView.RequestTotal);
+        RemoveDataSourceViewContext ctx = RemoveDataSourceViewContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            RemoveDataSourceViewContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<RemoveDataSourceViewContext, ReadonlyRemoveDataSourceViewRequest>(
+            context,
+            ctx,
+            Counters.RemoveDataSourceView,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyRemoveDataSourceViewRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<RemoveDataSourceViewResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+    public static async Task<(byte[]?, Error)> QueryTableMeta(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.QueryTableMeta.RequestTotal);
+        QueryTableMetaContext ctx = QueryTableMetaContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            QueryTableMetaContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<QueryTableMetaContext, ReadonlyQueryTableMetaRequest>(
+            context,
+            ctx,
+            Counters.QueryTableMeta,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyQueryTableMetaRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<QueryTableMetaResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+
+    public static readonly Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>> PathToMethodMap = new Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>>()
+    {
+        { "/DataSourceViewService/AddDataSourceView", AddDataSourceView },
+        { "/api/v1/add_data_source_view", AddDataSourceView },
+        { "/DataSourceViewService/ListDataSourceView", ListDataSourceView },
+        { "/api/v1/list_data_source_view", ListDataSourceView },
+        { "/DataSourceViewService/ModifyDataSourceView", ModifyDataSourceView },
+        { "/api/v1/modify_data_source_view", ModifyDataSourceView },
+        { "/DataSourceViewService/RemoveDataSourceView", RemoveDataSourceView },
+        { "/api/v1/remove_data_source_view", RemoveDataSourceView },
+        { "/DataSourceViewService/QueryTableMeta", QueryTableMeta },
+        { "/api/v1/query_table_meta", QueryTableMeta },
+    };
 
     public static string? PathPrefix;
 
     public static async Task<(byte[]?, Error)> Route(HttpContext context, string path)
     {
-        byte[]? responseBytes;
-        Error err;
         switch (path)
         {
             case "/DataSourceViewService/AddDataSourceView":
             case "/api/v1/add_data_source_view":
-                {
-                    Interlocked.Increment(ref Counters.AddDataSourceView.RequestTotal);
-                    AddDataSourceViewContext ctx = AddDataSourceViewContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        AddDataSourceViewContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<AddDataSourceViewContext, ReadonlyAddDataSourceViewRequest>(
-                        context,
-                        ctx,
-                        Counters.AddDataSourceView,
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<ReadonlyAddDataSourceViewRequest>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<AddDataSourceViewResponse>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await AddDataSourceView(context);
             case "/DataSourceViewService/ListDataSourceView":
             case "/api/v1/list_data_source_view":
-                {
-                    Interlocked.Increment(ref Counters.ListDataSourceView.RequestTotal);
-                    ListDataSourceViewContext ctx = ListDataSourceViewContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        ListDataSourceViewContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<ListDataSourceViewContext, ReadonlyListDataSourceViewRequest>(
-                        context,
-                        ctx,
-                        Counters.ListDataSourceView,
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<ReadonlyListDataSourceViewRequest>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<ListDataSourceViewResponse>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await ListDataSourceView(context);
             case "/DataSourceViewService/ModifyDataSourceView":
             case "/api/v1/modify_data_source_view":
-                {
-                    Interlocked.Increment(ref Counters.ModifyDataSourceView.RequestTotal);
-                    ModifyDataSourceViewContext ctx = ModifyDataSourceViewContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        ModifyDataSourceViewContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<ModifyDataSourceViewContext, ReadonlyModifyDataSourceViewRequest>(
-                        context,
-                        ctx,
-                        Counters.ModifyDataSourceView,
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<ReadonlyModifyDataSourceViewRequest>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<ModifyDataSourceViewResponse>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await ModifyDataSourceView(context);
             case "/DataSourceViewService/RemoveDataSourceView":
             case "/api/v1/remove_data_source_view":
-                {
-                    Interlocked.Increment(ref Counters.RemoveDataSourceView.RequestTotal);
-                    RemoveDataSourceViewContext ctx = RemoveDataSourceViewContextPool.Get();
-                    using var _ = new QiWa.Helper.ScopeGuard(() =>
-                    {
-                        RemoveDataSourceViewContextPool.Return(ctx);
-                        //todo: 上报处理时间
-                    });
-                    (responseBytes, err) = await CallMethod<RemoveDataSourceViewContext, ReadonlyRemoveDataSourceViewRequest>(
-                        context,
-                        ctx,
-                        Counters.RemoveDataSourceView,
-                        (byte[] reqRequest) =>
-                        {
-                            return ctx.Decode<ReadonlyRemoveDataSourceViewRequest>(reqRequest, ref ctx.Request);
-                        },
-                        () =>
-                        {
-                            return ctx.Encode<RemoveDataSourceViewResponse>(ref ctx.Response);
-                        }
-                    );
-                    if (err.Err())
-                    {
-                        return (responseBytes, err);
-                    }
-                }
-                break;
+                return await RemoveDataSourceView(context);
+            case "/DataSourceViewService/QueryTableMeta":
+            case "/api/v1/query_table_meta":
+                return await QueryTableMeta(context);
             default:
                 // 多个 service 的时候，直接连续调用多个 Route 函数。上层根据是否返回 404 来知道有没有命中路径
                 return (null, new Error(code: 404, message:""));
         }
-        return (responseBytes, err);
     }
 
     // 当只有一个 service 的时候，直接调用这个函数

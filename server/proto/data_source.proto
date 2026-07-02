@@ -61,6 +61,16 @@ message RemoveDataSourceResponse {
   string message = 2;
 }
 
+message TestDataSourceRequest {
+  string session_id = 1;
+  DataSource data_source = 2;
+}
+
+message TestDataSourceResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
 service DataSourceService {
   // @path=/api/v1/add_data_source
   rpc AddDataSource(AddDataSourceRequest) returns (AddDataSourceResponse) {}
@@ -73,4 +83,7 @@ service DataSourceService {
 
   // @path=/api/v1/remove_data_source
   rpc RemoveDataSource(RemoveDataSourceRequest) returns (RemoveDataSourceResponse) {}
+
+  // @path=/api/v1/test_data_source
+  rpc TestDataSource(TestDataSourceRequest) returns (TestDataSourceResponse) {}
 }

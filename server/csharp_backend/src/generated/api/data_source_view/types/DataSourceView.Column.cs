@@ -22,11 +22,13 @@ internal struct ColumnTags
     internal const int TagName = 1;
     internal const int TagEnglishName = 2;
     internal const int TagCnName = 3;
-    internal const int TagDbDataType = 4;
+    internal const int TagComment = 5;
+    internal const int TagColumnType = 4;
     internal static ReadOnlySpan<byte> JsonKeyName => "name"u8;
     internal static ReadOnlySpan<byte> JsonKeyEnglishName => "english_name"u8;
     internal static ReadOnlySpan<byte> JsonKeyCnName => "cn_name"u8;
-    internal static ReadOnlySpan<byte> JsonKeyDbDataType => "db_data_type"u8;
+    internal static ReadOnlySpan<byte> JsonKeyComment => "comment"u8;
+    internal static ReadOnlySpan<byte> JsonKeyColumnType => "column_type"u8;
 }
 
 // ============================================================================
@@ -41,8 +43,10 @@ public partial struct Column : IResettable, IEncoder
     public string EnglishName;
     [JsonPropertyName("cn_name")]
     public string CnName;
-    [JsonPropertyName("db_data_type")]
-    public string DbDataType;
+    [JsonPropertyName("comment")]
+    public string Comment;
+    [JsonPropertyName("column_type")]
+    public ColumnType ColumnType;
 
     // ── ProtobufSize ────────────────────────────────────────────────────────
 
@@ -64,10 +68,14 @@ public partial struct Column : IResettable, IEncoder
             int _lenCnName = Encoding.UTF8.GetByteCount(CnName);
             _size += 1 /* TagSize(ColumnTags.TagCnName, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_lenCnName) | 1UL) + 6) / 7 + (_lenCnName));
         }
-        if (!string.IsNullOrEmpty(DbDataType))
+        if (!string.IsNullOrEmpty(Comment))
         {
-            int _lenDbDataType = Encoding.UTF8.GetByteCount(DbDataType);
-            _size += 1 /* TagSize(ColumnTags.TagDbDataType, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_lenDbDataType) | 1UL) + 6) / 7 + (_lenDbDataType));
+            int _lenComment = Encoding.UTF8.GetByteCount(Comment);
+            _size += 1 /* TagSize(ColumnTags.TagComment, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_lenComment) | 1UL) + 6) / 7 + (_lenComment));
+        }
+        if ((int)ColumnType != 0)
+        {
+            _size += 1 /* TagSize(ColumnTags.TagColumnType, Varint=0) */ + (64 - BitOperations.LeadingZeroCount((ulong)((ulong)(int)ColumnType) | 1UL) + 6) / 7;
         }
         return _size;
     }
@@ -91,10 +99,15 @@ public partial struct Column : IResettable, IEncoder
             WriteTag(ref buf, ColumnTags.TagCnName, WireTypeLenDelim);
             WriteString(ref buf, CnName);
         }
-        if (!string.IsNullOrEmpty(DbDataType))
+        if (!string.IsNullOrEmpty(Comment))
         {
-            WriteTag(ref buf, ColumnTags.TagDbDataType, WireTypeLenDelim);
-            WriteString(ref buf, DbDataType);
+            WriteTag(ref buf, ColumnTags.TagComment, WireTypeLenDelim);
+            WriteString(ref buf, Comment);
+        }
+        if ((int)ColumnType != 0)
+        {
+            WriteTag(ref buf, ColumnTags.TagColumnType, WireTypeVarint);
+            WriteVarint(ref buf, (ulong)(int)ColumnType);
         }
         return default;
     }
@@ -126,12 +139,18 @@ public partial struct Column : IResettable, IEncoder
             buf.AppendAsJsonEscapedString(CnName);
             buf.Append((byte)'"');
         }
-        if (!string.IsNullOrEmpty(DbDataType))
+        if (!string.IsNullOrEmpty(Comment))
         {
             if (!_first) buf.Append((byte)','); _first = false;
-            buf.Append((byte)'"'); buf.Append(ColumnTags.JsonKeyDbDataType); buf.Append("\":\""u8);
-            buf.AppendAsJsonEscapedString(DbDataType);
+            buf.Append((byte)'"'); buf.Append(ColumnTags.JsonKeyComment); buf.Append("\":\""u8);
+            buf.AppendAsJsonEscapedString(Comment);
             buf.Append((byte)'"');
+        }
+        if ((int)ColumnType != 0)
+        {
+            if (!_first) buf.Append((byte)','); _first = false;
+            buf.Append((byte)'"'); buf.Append(ColumnTags.JsonKeyColumnType); buf.Append("\":"u8);
+            buf.Append((long)(int)ColumnType);
         }
         buf.Append((byte)'}');
     }
@@ -143,7 +162,8 @@ public partial struct Column : IResettable, IEncoder
         Name = string.Empty;
         EnglishName = string.Empty;
         CnName = string.Empty;
-        DbDataType = string.Empty;
+        Comment = string.Empty;
+        ColumnType = 0;
     }
 }
 

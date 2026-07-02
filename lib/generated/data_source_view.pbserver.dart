@@ -29,6 +29,8 @@ abstract class DataSourceViewServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $0.ModifyDataSourceViewRequest request);
   $async.Future<$0.RemoveDataSourceViewResponse> removeDataSourceView(
       $pb.ServerContext ctx, $0.RemoveDataSourceViewRequest request);
+  $async.Future<$0.QueryTableMetaResponse> queryTableMeta(
+      $pb.ServerContext ctx, $0.QueryTableMetaRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -40,6 +42,8 @@ abstract class DataSourceViewServiceBase extends $pb.GeneratedService {
         return $0.ModifyDataSourceViewRequest();
       case 'RemoveDataSourceView':
         return $0.RemoveDataSourceViewRequest();
+      case 'QueryTableMeta':
+        return $0.QueryTableMetaRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -58,6 +62,8 @@ abstract class DataSourceViewServiceBase extends $pb.GeneratedService {
       case 'RemoveDataSourceView':
         return removeDataSourceView(
             ctx, request as $0.RemoveDataSourceViewRequest);
+      case 'QueryTableMeta':
+        return queryTableMeta(ctx, request as $0.QueryTableMetaRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

@@ -297,6 +297,34 @@ public partial class DataSourceViewService  // 这里是 service 的名字
                     }
                 }
                 break;
+            case "/csharp_backend.DataSourceViewService/QueryTableMeta":
+                {
+                    Interlocked.Increment(ref Counters.QueryTableMeta.RequestTotal);
+                    QueryTableMetaContext ctx = QueryTableMetaContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        QueryTableMetaContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallGrpcMethod<QueryTableMetaContext, ReadonlyQueryTableMetaRequest>(
+                        context,
+                        ctx,
+                        Counters.QueryTableMeta,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyQueryTableMetaRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<QueryTableMetaResponse>(ref ctx.Response);
+                        }
+                    ).ConfigureAwait(true);
+                    if (err.Err())
+                    {
+                        return;
+                    }
+                }
+                break;
             default:
                 // 多个 service 如何处理?
                 context.Response.StatusCode = 404;

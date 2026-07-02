@@ -198,6 +198,43 @@ final $typed_data.Uint8List removeDataSourceResponseDescriptor =
         'ChhSZW1vdmVEYXRhU291cmNlUmVzcG9uc2USEgoEY29kZRgBIAEoBVIEY29kZRIYCgdtZXNzYW'
         'dlGAIgASgJUgdtZXNzYWdl');
 
+@$core.Deprecated('Use testDataSourceRequestDescriptor instead')
+const TestDataSourceRequest$json = {
+  '1': 'TestDataSourceRequest',
+  '2': [
+    {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
+    {
+      '1': 'data_source',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.csharp_backend.DataSource',
+      '10': 'dataSource'
+    },
+  ],
+};
+
+/// Descriptor for `TestDataSourceRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List testDataSourceRequestDescriptor = $convert.base64Decode(
+    'ChVUZXN0RGF0YVNvdXJjZVJlcXVlc3QSHQoKc2Vzc2lvbl9pZBgBIAEoCVIJc2Vzc2lvbklkEj'
+    'sKC2RhdGFfc291cmNlGAIgASgLMhouY3NoYXJwX2JhY2tlbmQuRGF0YVNvdXJjZVIKZGF0YVNv'
+    'dXJjZQ==');
+
+@$core.Deprecated('Use testDataSourceResponseDescriptor instead')
+const TestDataSourceResponse$json = {
+  '1': 'TestDataSourceResponse',
+  '2': [
+    {'1': 'code', '3': 1, '4': 1, '5': 5, '10': 'code'},
+    {'1': 'message', '3': 2, '4': 1, '5': 9, '10': 'message'},
+  ],
+};
+
+/// Descriptor for `TestDataSourceResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List testDataSourceResponseDescriptor =
+    $convert.base64Decode(
+        'ChZUZXN0RGF0YVNvdXJjZVJlc3BvbnNlEhIKBGNvZGUYASABKAVSBGNvZGUSGAoHbWVzc2FnZR'
+        'gCIAEoCVIHbWVzc2FnZQ==');
+
 const $core.Map<$core.String, $core.dynamic> DataSourceServiceBase$json = {
   '1': 'DataSourceService',
   '2': [
@@ -225,6 +262,12 @@ const $core.Map<$core.String, $core.dynamic> DataSourceServiceBase$json = {
       '3': '.csharp_backend.RemoveDataSourceResponse',
       '4': {}
     },
+    {
+      '1': 'TestDataSource',
+      '2': '.csharp_backend.TestDataSourceRequest',
+      '3': '.csharp_backend.TestDataSourceResponse',
+      '4': {}
+    },
   ],
 };
 
@@ -240,6 +283,8 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.csharp_backend.ModifyDataSourceResponse': ModifyDataSourceResponse$json,
   '.csharp_backend.RemoveDataSourceRequest': RemoveDataSourceRequest$json,
   '.csharp_backend.RemoveDataSourceResponse': RemoveDataSourceResponse$json,
+  '.csharp_backend.TestDataSourceRequest': TestDataSourceRequest$json,
+  '.csharp_backend.TestDataSourceResponse': TestDataSourceResponse$json,
 };
 
 /// Descriptor for `DataSourceService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -251,4 +296,6 @@ final $typed_data.Uint8List dataSourceServiceDescriptor = $convert.base64Decode(
     'ZnlEYXRhU291cmNlEicuY3NoYXJwX2JhY2tlbmQuTW9kaWZ5RGF0YVNvdXJjZVJlcXVlc3QaKC'
     '5jc2hhcnBfYmFja2VuZC5Nb2RpZnlEYXRhU291cmNlUmVzcG9uc2UiABJnChBSZW1vdmVEYXRh'
     'U291cmNlEicuY3NoYXJwX2JhY2tlbmQuUmVtb3ZlRGF0YVNvdXJjZVJlcXVlc3QaKC5jc2hhcn'
-    'BfYmFja2VuZC5SZW1vdmVEYXRhU291cmNlUmVzcG9uc2UiAA==');
+    'BfYmFja2VuZC5SZW1vdmVEYXRhU291cmNlUmVzcG9uc2UiABJhCg5UZXN0RGF0YVNvdXJjZRIl'
+    'LmNzaGFycF9iYWNrZW5kLlRlc3REYXRhU291cmNlUmVxdWVzdBomLmNzaGFycF9iYWNrZW5kLl'
+    'Rlc3REYXRhU291cmNlUmVzcG9uc2UiAA==');

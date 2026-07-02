@@ -29,6 +29,8 @@ abstract class DataSourceServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $0.ModifyDataSourceRequest request);
   $async.Future<$0.RemoveDataSourceResponse> removeDataSource(
       $pb.ServerContext ctx, $0.RemoveDataSourceRequest request);
+  $async.Future<$0.TestDataSourceResponse> testDataSource(
+      $pb.ServerContext ctx, $0.TestDataSourceRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -40,6 +42,8 @@ abstract class DataSourceServiceBase extends $pb.GeneratedService {
         return $0.ModifyDataSourceRequest();
       case 'RemoveDataSource':
         return $0.RemoveDataSourceRequest();
+      case 'TestDataSource':
+        return $0.TestDataSourceRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -56,6 +60,8 @@ abstract class DataSourceServiceBase extends $pb.GeneratedService {
         return modifyDataSource(ctx, request as $0.ModifyDataSourceRequest);
       case 'RemoveDataSource':
         return removeDataSource(ctx, request as $0.RemoveDataSourceRequest);
+      case 'TestDataSource':
+        return testDataSource(ctx, request as $0.TestDataSourceRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

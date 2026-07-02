@@ -460,22 +460,24 @@ class _ColumnFormRow {
     String name = '',
     String englishName = '',
     String cnName = '',
-    String dbDataType = '',
+    this.columnType = ColumnType.COLUMN_TYPE_STRING,
+    String comment = '',
   })  : nameCtrl = TextEditingController(text: name),
         englishNameCtrl = TextEditingController(text: englishName),
         cnNameCtrl = TextEditingController(text: cnName),
-        dbDataTypeCtrl = TextEditingController(text: dbDataType);
+        commentCtrl = TextEditingController(text: comment);
 
   final TextEditingController nameCtrl;
   final TextEditingController englishNameCtrl;
   final TextEditingController cnNameCtrl;
-  final TextEditingController dbDataTypeCtrl;
+  ColumnType columnType;
+  final TextEditingController commentCtrl;
 
   void dispose() {
     nameCtrl.dispose();
     englishNameCtrl.dispose();
     cnNameCtrl.dispose();
-    dbDataTypeCtrl.dispose();
+    commentCtrl.dispose();
   }
 }
 
@@ -510,13 +512,17 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
                 name: c.name,
                 englishName: c.englishName,
                 cnName: c.cnName,
-                dbDataType: c.dbDataType,
+                columnType: c.columnType,
+                comment: c.comment,
               ))
           .toList()
       : [];
 
   bool _submitting = false;
   String? _errorMessage;
+
+  bool _queryingMeta = false;
+  String? _queryMetaError;
 
   @override
   void dispose() {
@@ -544,6 +550,74 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
     setState(() => _columns.removeAt(index).dispose());
   }
 
+  Future<void> _queryTableMeta() async {
+    final dataSourceIdText = _dataSourceIdCtrl.text.trim();
+    final tableName = _tableCtrl.text.trim();
+    if (dataSourceIdText.isEmpty || int.tryParse(dataSourceIdText) == null) {
+      setState(() => _queryMetaError = 'Data Source ID must be a valid integer');
+      return;
+    }
+    if (tableName.isEmpty) {
+      setState(() => _queryMetaError = 'Table is required');
+      return;
+    }
+
+    setState(() {
+      _queryingMeta = true;
+      _queryMetaError = null;
+    });
+
+    try {
+      final request = QueryTableMetaRequest(
+        sessionId: widget.session.sessionId,
+        dataSourceId: $fixnum.Int64(int.parse(dataSourceIdText)),
+        tableName: tableName,
+      );
+      final baseUrl = widget.session.siteUrl;
+      final normalizedUrl = baseUrl.endsWith('/') ? baseUrl : '$baseUrl/';
+      final uri = Uri.parse(normalizedUrl).resolve('api/v1/query_table_meta');
+      final response = await http.post(
+        uri,
+        headers: {'Content-Type': 'application/protobuf'},
+        body: request.writeToBuffer(),
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = QueryTableMetaResponse.fromBuffer(response.bodyBytes);
+        if (decoded.code == 0) {
+          setState(() {
+            for (final col in _columns) {
+              col.dispose();
+            }
+            _columns
+              ..clear()
+              ..addAll(decoded.columns.map((c) => _ColumnFormRow(
+                    name: c.name,
+                    englishName: c.englishName,
+                    cnName: c.cnName,
+                    columnType: c.columnType,
+                    comment: c.comment,
+                  )));
+          });
+        } else {
+          setState(() {
+            _queryMetaError = decoded.message.isNotEmpty
+                ? decoded.message
+                : 'Error (code: ${decoded.code})';
+          });
+        }
+      } else {
+        setState(() {
+          _queryMetaError = 'HTTP ${response.statusCode}: ${response.body}';
+        });
+      }
+    } catch (e) {
+      setState(() => _queryMetaError = 'Error: $e');
+    } finally {
+      if (mounted) setState(() => _queryingMeta = false);
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -558,7 +632,8 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
                 name: c.nameCtrl.text.trim(),
                 englishName: c.englishNameCtrl.text.trim(),
                 cnName: c.cnNameCtrl.text.trim(),
-                dbDataType: c.dbDataTypeCtrl.text.trim(),
+                columnType: c.columnType,
+                comment: c.commentCtrl.text.trim(),
               ))
           .toList();
 
@@ -643,49 +718,78 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
     );
   }
 
-  Widget _columnRow(int index) {
-    final col = _columns[index];
+  static const double _columnFieldWidth = 380;
+
+  static const double _commentFieldWidth = 200;
+
+  Widget _columnTextField(
+    String label,
+    TextEditingController ctrl, {
+    String? Function(String?)? validator,
+    double width = _columnFieldWidth,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
+      child: SizedBox(
+        width: width,
+        child: TextFormField(
+          controller: ctrl,
+          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+          validator: validator,
+        ),
+      ),
+    );
+  }
+
+  Widget _columnTypeField(_ColumnFormRow col) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: SizedBox(
+        width: _columnFieldWidth,
+        child: DropdownButtonFormField<ColumnType>(
+          initialValue: col.columnType,
+          decoration:
+              const InputDecoration(labelText: 'Column Type', border: OutlineInputBorder()),
+          items: ColumnType.values
+              .map((t) => DropdownMenuItem(value: t, child: Text(t.name)))
+              .toList(),
+          onChanged: (v) {
+            if (v != null) setState(() => col.columnType = v);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _columnRow(int index) {
+    final col = _columns[index];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).dividerColor),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: TextFormField(
-              controller: col.nameCtrl,
-              decoration: const InputDecoration(labelText: 'Name', border: OutlineInputBorder()),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-            ),
+          Row(
+            children: [
+              Text('Column ${index + 1}', style: Theme.of(context).textTheme.labelLarge),
+              const Spacer(),
+              IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: 'Remove column',
+                onPressed: () => _removeColumnRow(index),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextFormField(
-              controller: col.englishNameCtrl,
-              decoration:
-                  const InputDecoration(labelText: 'English Name', border: OutlineInputBorder()),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextFormField(
-              controller: col.cnNameCtrl,
-              decoration:
-                  const InputDecoration(labelText: 'CN Name', border: OutlineInputBorder()),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextFormField(
-              controller: col.dbDataTypeCtrl,
-              decoration:
-                  const InputDecoration(labelText: 'DB Data Type', border: OutlineInputBorder()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            tooltip: 'Remove column',
-            onPressed: () => _removeColumnRow(index),
-          ),
+          _columnTextField('Name', col.nameCtrl,
+              validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+          _columnTextField('English Name', col.englishNameCtrl),
+          _columnTextField('CN Name', col.cnNameCtrl),
+          _columnTypeField(col),
+          _columnTextField('Comment', col.commentCtrl, width: _commentFieldWidth),
         ],
       ),
     );
@@ -696,7 +800,7 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
     return AlertDialog(
       title: Text(widget.isModify ? 'Modify Data Source View' : 'Add Data Source View'),
       content: SizedBox(
-        width: 720,
+        width: 900,
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -720,7 +824,29 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
                     validator: _validateInt,
                     keyboardType: TextInputType.number),
                 _field('Table', _tableCtrl),
-                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    icon: _queryingMeta
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.search, size: 18),
+                    label: const Text('Query Metadata'),
+                    onPressed: _queryingMeta ? null : _queryTableMeta,
+                  ),
+                ),
+                if (_queryMetaError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _queryMetaError!,
+                      style: const TextStyle(color: Colors.red, fontSize: 13),
+                    ),
+                  ),
+                const SizedBox(height: 12),
                 Text('Columns', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 8),
                 for (var i = 0; i < _columns.length; i++) _columnRow(i),

@@ -5,6 +5,8 @@ generate_config:
 	  -src=config.proto \
 	  -csharp_out=../csharp_backend/src/generated/config/
 
+# make generate_api_login && make generate_api_menu && make generate_api_data_source && make generate_api_data_source_view
+
 generate_api_login:
 	mkdir -p ../csharp_backend/src/generated/api/login/ && \
 	hulu generate \

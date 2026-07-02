@@ -297,6 +297,34 @@ public partial class DataSourceService  // 这里是 service 的名字
                     }
                 }
                 break;
+            case "/csharp_backend.DataSourceService/TestDataSource":
+                {
+                    Interlocked.Increment(ref Counters.TestDataSource.RequestTotal);
+                    TestDataSourceContext ctx = TestDataSourceContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        TestDataSourceContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallGrpcMethod<TestDataSourceContext, ReadonlyTestDataSourceRequest>(
+                        context,
+                        ctx,
+                        Counters.TestDataSource,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyTestDataSourceRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<TestDataSourceResponse>(ref ctx.Response);
+                        }
+                    ).ConfigureAwait(true);
+                    if (err.Err())
+                    {
+                        return;
+                    }
+                }
+                break;
             default:
                 // 多个 service 如何处理?
                 context.Response.StatusCode = 404;

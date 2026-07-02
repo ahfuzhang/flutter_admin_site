@@ -16,20 +16,26 @@ import 'dart:core' as $core;
 import 'package:fixnum/fixnum.dart' as $fixnum;
 import 'package:protobuf/protobuf.dart' as $pb;
 
+import 'data_source_view.pbenum.dart';
+
 export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
+
+export 'data_source_view.pbenum.dart';
 
 class Column extends $pb.GeneratedMessage {
   factory Column({
     $core.String? name,
     $core.String? englishName,
     $core.String? cnName,
-    $core.String? dbDataType,
+    ColumnType? columnType,
+    $core.String? comment,
   }) {
     final result = create();
     if (name != null) result.name = name;
     if (englishName != null) result.englishName = englishName;
     if (cnName != null) result.cnName = cnName;
-    if (dbDataType != null) result.dbDataType = dbDataType;
+    if (columnType != null) result.columnType = columnType;
+    if (comment != null) result.comment = comment;
     return result;
   }
 
@@ -49,7 +55,9 @@ class Column extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'name')
     ..aOS(2, _omitFieldNames ? '' : 'englishName')
     ..aOS(3, _omitFieldNames ? '' : 'cnName')
-    ..aOS(4, _omitFieldNames ? '' : 'dbDataType')
+    ..aE<ColumnType>(4, _omitFieldNames ? '' : 'columnType',
+        enumValues: ColumnType.values)
+    ..aOS(5, _omitFieldNames ? '' : 'comment')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -98,13 +106,22 @@ class Column extends $pb.GeneratedMessage {
   void clearCnName() => $_clearField(3);
 
   @$pb.TagNumber(4)
-  $core.String get dbDataType => $_getSZ(3);
+  ColumnType get columnType => $_getN(3);
   @$pb.TagNumber(4)
-  set dbDataType($core.String value) => $_setString(3, value);
+  set columnType(ColumnType value) => $_setField(4, value);
   @$pb.TagNumber(4)
-  $core.bool hasDbDataType() => $_has(3);
+  $core.bool hasColumnType() => $_has(3);
   @$pb.TagNumber(4)
-  void clearDbDataType() => $_clearField(4);
+  void clearColumnType() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get comment => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set comment($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasComment() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearComment() => $_clearField(5);
 }
 
 /// 定义对一张表的视图
@@ -838,6 +855,161 @@ class RemoveDataSourceViewResponse extends $pb.GeneratedMessage {
   void clearMessage() => $_clearField(2);
 }
 
+class QueryTableMetaRequest extends $pb.GeneratedMessage {
+  factory QueryTableMetaRequest({
+    $core.String? sessionId,
+    $fixnum.Int64? dataSourceId,
+    $core.String? tableName,
+  }) {
+    final result = create();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (dataSourceId != null) result.dataSourceId = dataSourceId;
+    if (tableName != null) result.tableName = tableName;
+    return result;
+  }
+
+  QueryTableMetaRequest._();
+
+  factory QueryTableMetaRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory QueryTableMetaRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'QueryTableMetaRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..a<$fixnum.Int64>(
+        2, _omitFieldNames ? '' : 'dataSourceId', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..aOS(3, _omitFieldNames ? '' : 'tableName')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  QueryTableMetaRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  QueryTableMetaRequest copyWith(
+          void Function(QueryTableMetaRequest) updates) =>
+      super.copyWith((message) => updates(message as QueryTableMetaRequest))
+          as QueryTableMetaRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static QueryTableMetaRequest create() => QueryTableMetaRequest._();
+  @$core.override
+  QueryTableMetaRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static QueryTableMetaRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<QueryTableMetaRequest>(create);
+  static QueryTableMetaRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get dataSourceId => $_getI64(1);
+  @$pb.TagNumber(2)
+  set dataSourceId($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDataSourceId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDataSourceId() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get tableName => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set tableName($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTableName() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTableName() => $_clearField(3);
+}
+
+class QueryTableMetaResponse extends $pb.GeneratedMessage {
+  factory QueryTableMetaResponse({
+    $core.int? code,
+    $core.String? message,
+    $core.Iterable<Column>? columns,
+  }) {
+    final result = create();
+    if (code != null) result.code = code;
+    if (message != null) result.message = message;
+    if (columns != null) result.columns.addAll(columns);
+    return result;
+  }
+
+  QueryTableMetaResponse._();
+
+  factory QueryTableMetaResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory QueryTableMetaResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'QueryTableMetaResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'code')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..pPM<Column>(3, _omitFieldNames ? '' : 'columns',
+        subBuilder: Column.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  QueryTableMetaResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  QueryTableMetaResponse copyWith(
+          void Function(QueryTableMetaResponse) updates) =>
+      super.copyWith((message) => updates(message as QueryTableMetaResponse))
+          as QueryTableMetaResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static QueryTableMetaResponse create() => QueryTableMetaResponse._();
+  @$core.override
+  QueryTableMetaResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static QueryTableMetaResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<QueryTableMetaResponse>(create);
+  static QueryTableMetaResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get code => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set code($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCode() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<Column> get columns => $_getList(2);
+}
+
 class DataSourceViewServiceApi {
   final $pb.RpcClient _client;
 
@@ -866,6 +1038,12 @@ class DataSourceViewServiceApi {
           $pb.ClientContext? ctx, RemoveDataSourceViewRequest request) =>
       _client.invoke<RemoveDataSourceViewResponse>(ctx, 'DataSourceViewService',
           'RemoveDataSourceView', request, RemoveDataSourceViewResponse());
+
+  /// @path=/api/v1/query_table_meta
+  $async.Future<QueryTableMetaResponse> queryTableMeta(
+          $pb.ClientContext? ctx, QueryTableMetaRequest request) =>
+      _client.invoke<QueryTableMetaResponse>(ctx, 'DataSourceViewService',
+          'QueryTableMeta', request, QueryTableMetaResponse());
 }
 
 const $core.bool _omitFieldNames =
