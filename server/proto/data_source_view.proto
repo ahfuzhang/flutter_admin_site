@@ -27,12 +27,21 @@ enum ColumnType {
   COLUMN_TYPE_YAML = 10;
 }
 
+enum ColumnBitFlag {
+  COLUMN_BIT_FLAG_UNSPECIFIED = 0;
+  COLUMN_BIT_FLAG_PRIMARY_KEY = 1; // 主键
+  COLUMN_BIT_FLAG_AUTO_INCREMENT = 2; // 自增
+  COLUMN_BIT_FLAG_UNIQUE_INDEX = 4; // 唯一索引
+  COLUMN_BIT_FLAG_INDEX = 8; // 普通索引
+}
+
 message Column {
   string name = 1; // 数据库中的名字
   string english_name = 2; // 用户端看到的英文名
   string cn_name = 3; // 中文名
   ColumnType column_type = 4; // 数据库中的类型
   string comment = 5; // 注释
+  uint64 bit_flags = 6; // bit flags, 例如是否是主键，是否是自增，是否是唯一索引等
 }
 
 // 定义对一张表的视图
@@ -93,7 +102,7 @@ message RemoveDataSourceViewResponse {
 
 message QueryTableMetaRequest {
   string session_id = 1;
-  uint64 data_source_id = 2;
+  uint64 data_source_view_id = 2;
   string table_name = 3;
 }
 
@@ -101,6 +110,57 @@ message QueryTableMetaResponse {
   int32 code = 1;
   string message = 2;
   repeated Column columns = 3;
+}
+
+message OrderBy {
+  string column_name = 1;
+  bool asc = 2; // true: 升序，false: 降序
+}
+
+enum Operator {
+  OPERATOR_UNSPECIFIED = 0;
+  OPERATOR_EQUAL = 1; // =
+  OPERATOR_NOT_EQUAL = 2; // !=
+  OPERATOR_GREATER_THAN = 3; // >
+  OPERATOR_LESS_THAN = 4; // <
+  OPERATOR_GREATER_THAN_OR_EQUAL = 5; // >=
+  OPERATOR_LESS_THAN_OR_EQUAL = 6; // <=
+  OPERATOR_LIKE = 7; // LIKE
+  OPERATOR_NOT_LIKE = 8; // NOT LIKE
+  OPERATOR_IN = 9; // IN
+  OPERATOR_NOT_IN = 10; // NOT IN
+}
+
+message Filter {
+  string column_name = 1;
+  Operator op = 2; // 操作符，例如 =, !=, >, <, >=, <=, LIKE, IN 等
+  string value = 3; // 值
+  repeated string values = 4; // 多值，例如 IN 操作符使用
+}
+
+message QueryViewRequest {
+  string session_id = 1;
+  uint64 view_id = 2; // 相当于 table
+  repeated string columns = 3; // 如果为空，则返回所有列
+  repeated OrderBy order_by = 4; // 排序规则
+  repeated Filter filters = 5; // 过滤条件
+  uint64 start = 6;
+  uint64 limit = 7;
+}
+
+message StoreByDataType {
+  repeated string string_values = 1;
+  repeated int64 int64_values = 2;
+  repeated uint64 uint64_values = 3;
+  repeated double float64_values = 4;
+  repeated bool bool_values = 5;
+}
+
+message QueryViewResponse {
+  int32 code = 1;
+  string message = 2;
+  map<string, StoreByDataType> data = 3; // key: column_name, value: column_values
+  View defines = 4; // 同时也返回 view 的定义
 }
 
 service DataSourceViewService {
@@ -118,4 +178,7 @@ service DataSourceViewService {
 
   // @path=/api/v1/query_table_meta
   rpc QueryTableMeta(QueryTableMetaRequest) returns (QueryTableMetaResponse) {}
+
+  // @path=/api/v1/query_view
+  rpc QueryView(QueryViewRequest) returns (QueryViewResponse) {}
 }

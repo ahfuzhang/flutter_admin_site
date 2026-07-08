@@ -21,10 +21,10 @@ internal struct QueryTableMetaRequestTags
 {
     internal const int TagSessionId = 1;
     internal const int TagTableName = 3;
-    internal const int TagDataSourceId = 2;
+    internal const int TagDataSourceViewId = 2;
     internal static ReadOnlySpan<byte> JsonKeySessionId => "session_id"u8;
     internal static ReadOnlySpan<byte> JsonKeyTableName => "table_name"u8;
-    internal static ReadOnlySpan<byte> JsonKeyDataSourceId => "data_source_id"u8;
+    internal static ReadOnlySpan<byte> JsonKeyDataSourceViewId => "data_source_view_id"u8;
 }
 
 // ============================================================================
@@ -37,8 +37,8 @@ public partial struct QueryTableMetaRequest : IResettable, IEncoder
     public string SessionId;
     [JsonPropertyName("table_name")]
     public string TableName;
-    [JsonPropertyName("data_source_id")]
-    public ulong DataSourceId;
+    [JsonPropertyName("data_source_view_id")]
+    public ulong DataSourceViewId;
 
     // ── ProtobufSize ────────────────────────────────────────────────────────
 
@@ -55,9 +55,9 @@ public partial struct QueryTableMetaRequest : IResettable, IEncoder
             int _lenTableName = Encoding.UTF8.GetByteCount(TableName);
             _size += 1 /* TagSize(QueryTableMetaRequestTags.TagTableName, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_lenTableName) | 1UL) + 6) / 7 + (_lenTableName));
         }
-        if (DataSourceId != 0)
+        if (DataSourceViewId != 0)
         {
-            _size += 1 /* TagSize(QueryTableMetaRequestTags.TagDataSourceId, Varint=0) */ + (64 - BitOperations.LeadingZeroCount((ulong)((ulong)DataSourceId) | 1UL) + 6) / 7;
+            _size += 1 /* TagSize(QueryTableMetaRequestTags.TagDataSourceViewId, Varint=0) */ + (64 - BitOperations.LeadingZeroCount((ulong)((ulong)DataSourceViewId) | 1UL) + 6) / 7;
         }
         return _size;
     }
@@ -76,10 +76,10 @@ public partial struct QueryTableMetaRequest : IResettable, IEncoder
             WriteTag(ref buf, QueryTableMetaRequestTags.TagTableName, WireTypeLenDelim);
             WriteString(ref buf, TableName);
         }
-        if (DataSourceId != 0)
+        if (DataSourceViewId != 0)
         {
-            WriteTag(ref buf, QueryTableMetaRequestTags.TagDataSourceId, WireTypeVarint);
-            WriteVarint(ref buf, (ulong)DataSourceId);
+            WriteTag(ref buf, QueryTableMetaRequestTags.TagDataSourceViewId, WireTypeVarint);
+            WriteVarint(ref buf, (ulong)DataSourceViewId);
         }
         return default;
     }
@@ -104,11 +104,11 @@ public partial struct QueryTableMetaRequest : IResettable, IEncoder
             buf.AppendAsJsonEscapedString(TableName);
             buf.Append((byte)'"');
         }
-        if (DataSourceId != 0)
+        if (DataSourceViewId != 0)
         {
             if (!_first) buf.Append((byte)','); _first = false;
-            buf.Append((byte)'"'); buf.Append(QueryTableMetaRequestTags.JsonKeyDataSourceId); buf.Append("\":\""u8);
-            buf.Append(DataSourceId);
+            buf.Append((byte)'"'); buf.Append(QueryTableMetaRequestTags.JsonKeyDataSourceViewId); buf.Append("\":\""u8);
+            buf.Append(DataSourceViewId);
             buf.Append((byte)'"');
         }
         buf.Append((byte)'}');
@@ -120,7 +120,7 @@ public partial struct QueryTableMetaRequest : IResettable, IEncoder
     {
         SessionId = string.Empty;
         TableName = string.Empty;
-        DataSourceId = 0;
+        DataSourceViewId = 0;
     }
 }
 

@@ -65,3 +65,7 @@ generate_dart:
 
 all: generate generate_api generate_dart
 	@echo "done"
+
+stop:
+	kill -term $(shell ps -e -o pid,args | grep -i "dotnet run" | grep -v "grep" | awk '{print $$1}')
+	

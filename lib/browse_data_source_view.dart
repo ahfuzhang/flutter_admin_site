@@ -1,0 +1,1372 @@
+import 'dart:math' as math;
+
+import 'package:fixnum/fixnum.dart' as $fixnum;
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+import 'generated/data_source_view.pb.dart' hide Column, View;
+import 'generated/data_source_view.pb.dart' as dsv;
+import 'session.dart';
+
+class BrowseDataSourceViewPage extends StatefulWidget {
+  const BrowseDataSourceViewPage({
+    super.key,
+    required this.session,
+    required this.viewId,
+    this.client,
+  });
+
+  final AppSession session;
+  final $fixnum.Int64 viewId;
+
+  /// Can be supplied by tests or by a caller that manages a shared client.
+  final http.Client? client;
+
+  @override
+  State<BrowseDataSourceViewPage> createState() =>
+      _BrowseDataSourceViewPageState();
+}
+
+class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
+  static const int _defaultPageSize = 50;
+  static const double _selectionColumnWidth = 48;
+  static const double _minimumColumnWidth = 80;
+  static const double _resizeHandleWidth = 10;
+
+  late final http.Client _client;
+  late final bool _ownsClient;
+  final _pageSizeController = TextEditingController(text: '$_defaultPageSize');
+  final _horizontalController = ScrollController();
+  final _verticalController = ScrollController();
+
+  List<dsv.Column> _columns = const [];
+  List<dsv.Column> _availableColumns = const [];
+  List<List<String>> _rows = const [];
+  List<String> _columnOrder = const [];
+  List<String> _queryColumns = const [];
+  Set<String> _selectedColumnNames = const {};
+  Set<int> _selectedRowIndexes = <int>{};
+  final Map<String, double> _columnWidths = <String, double>{};
+  String _tableName = '';
+  String? _columnSelectionError;
+  String? _errorMessage;
+  String? _pageSizeError;
+  String? _sortColumnName;
+  bool _sortAscending = true;
+  bool _loading = false;
+  int _pageIndex = 0;
+  int _pageSize = _defaultPageSize;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsClient = widget.client == null;
+    _client = widget.client ?? http.Client();
+
+    if (widget.viewId <= $fixnum.Int64.ZERO) {
+      _errorMessage = 'view_id is required and must be greater than 0';
+    } else {
+      _fetchPage();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsClient) {
+      _client.close();
+    }
+    _pageSizeController.dispose();
+    _horizontalController.dispose();
+    _verticalController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchPage({int? pageIndex}) async {
+    final requestedPage = pageIndex ?? _pageIndex;
+    setState(() {
+      _loading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final request = QueryViewRequest(
+        sessionId: widget.session.sessionId,
+        viewId: widget.viewId,
+        columns: _queryColumnsWithPrimaryKeys,
+        start: $fixnum.Int64(requestedPage * _pageSize),
+        limit: $fixnum.Int64(_pageSize),
+        orderBy: _sortColumnName == null
+            ? const []
+            : [OrderBy(columnName: _sortColumnName, asc: _sortAscending)],
+      );
+      final decoded = await _queryView(request);
+
+      final decodedGrid = _decodeGrid(decoded);
+      final availableColumns = decoded.defines.columns.toList(growable: false);
+      _mergeColumnOrder(availableColumns);
+      final grid = _applyColumnOrder(decodedGrid);
+      final returnedColumnNames = <String>{
+        for (final column in availableColumns)
+          if (decoded.data.containsKey(column.name)) column.name,
+        for (final column in availableColumns)
+          if (_isPrimaryKey(column)) column.name,
+      };
+      if (!mounted) return;
+      setState(() {
+        _availableColumns = availableColumns;
+        _selectedColumnNames = returnedColumnNames;
+        _columns = grid.columns;
+        _rows = grid.rows;
+        _selectedRowIndexes = <int>{};
+        _tableName = decoded.defines.table;
+        _pageIndex = requestedPage;
+        _columnSelectionError = null;
+      });
+      if (_verticalController.hasClients) {
+        _verticalController.jumpTo(0);
+      }
+    } on FormatException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Invalid query_view response: ${error.message}';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = error is _QueryViewException
+            ? error.message
+            : 'Unable to query view: $error';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<QueryViewResponse> _queryView(QueryViewRequest request) async {
+    final baseUrl = widget.session.siteUrl;
+    final normalizedUrl = baseUrl.endsWith('/') ? baseUrl : '$baseUrl/';
+    final uri = Uri.parse(normalizedUrl).resolve('api/v1/query_view');
+    final response = await _client.post(
+      uri,
+      headers: const {
+        'Content-Type': 'application/protobuf',
+        'Accept': 'application/protobuf',
+      },
+      body: request.writeToBuffer(),
+    );
+
+    if (response.statusCode != 200) {
+      throw _QueryViewException(
+        'HTTP ${response.statusCode} while querying $uri',
+      );
+    }
+
+    final decoded = QueryViewResponse.fromBuffer(response.bodyBytes);
+    if (decoded.code != 0) {
+      throw _QueryViewException(
+        decoded.message.isNotEmpty
+            ? decoded.message
+            : 'query_view failed with code ${decoded.code}',
+      );
+    }
+    return decoded;
+  }
+
+  _GridData _decodeGrid(QueryViewResponse response) {
+    if (!response.hasDefines() || response.defines.columns.isEmpty) {
+      throw const FormatException('defines.columns is empty');
+    }
+
+    final columns = response.defines.columns
+        .where((column) => response.data.containsKey(column.name))
+        .toList(growable: false);
+    int? rowCount;
+    for (final column in columns) {
+      final store = response.data[column.name];
+      final count = _valueCount(column, store);
+      if (rowCount == null) {
+        rowCount = count;
+      } else if (rowCount != count) {
+        throw FormatException(
+          'column "${column.name}" has $count values; expected $rowCount',
+        );
+      }
+    }
+
+    final rows = List<List<String>>.generate(
+      rowCount ?? 0,
+      (rowIndex) => [
+        for (final column in columns)
+          _valueAt(column, response.data[column.name]!, rowIndex),
+      ],
+      growable: false,
+    );
+    return _GridData(columns: columns, rows: rows);
+  }
+
+  void _mergeColumnOrder(List<dsv.Column> availableColumns) {
+    final availableNames = {for (final column in availableColumns) column.name};
+    _columnOrder = [
+      for (final name in _columnOrder)
+        if (availableNames.contains(name)) name,
+      for (final column in availableColumns)
+        if (!_columnOrder.contains(column.name)) column.name,
+    ];
+  }
+
+  _GridData _applyColumnOrder(_GridData grid) {
+    final sourceIndexes = <String, int>{
+      for (var index = 0; index < grid.columns.length; index++)
+        grid.columns[index].name: index,
+    };
+    final orderedNames = <String>[
+      for (final name in _columnOrder)
+        if (sourceIndexes.containsKey(name)) name,
+      for (final column in grid.columns)
+        if (!_columnOrder.contains(column.name)) column.name,
+    ];
+    final orderedIndexes = [
+      for (final name in orderedNames) sourceIndexes[name]!,
+    ];
+
+    return _GridData(
+      columns: [for (final index in orderedIndexes) grid.columns[index]],
+      rows: [
+        for (final row in grid.rows)
+          [for (final index in orderedIndexes) row[index]],
+      ],
+    );
+  }
+
+  int _valueCount(dsv.Column column, StoreByDataType? store) {
+    switch (column.columnType) {
+      case ColumnType.COLUMN_TYPE_STRING:
+      case ColumnType.COLUMN_TYPE_BASE64:
+      case ColumnType.COLUMN_TYPE_JSON:
+      case ColumnType.COLUMN_TYPE_YAML:
+        return store?.stringValues.length ?? 0;
+      case ColumnType.COLUMN_TYPE_INT64:
+      case ColumnType.COLUMN_TYPE_DATE:
+      case ColumnType.COLUMN_TYPE_DATETIME:
+        return store?.int64Values.length ?? 0;
+      case ColumnType.COLUMN_TYPE_UINT64:
+        return store?.uint64Values.length ?? 0;
+      case ColumnType.COLUMN_TYPE_FLOAT64:
+        return store?.float64Values.length ?? 0;
+      case ColumnType.COLUMN_TYPE_BOOL:
+        return store?.boolValues.length ?? 0;
+      case ColumnType.COLUMN_TYPE_UNSPECIFIED:
+        throw FormatException(
+          'column "${column.name}" has an unspecified data type',
+        );
+    }
+    throw FormatException(
+      'column "${column.name}" has unsupported type ${column.columnType}',
+    );
+  }
+
+  String _valueAt(dsv.Column column, StoreByDataType store, int rowIndex) {
+    switch (column.columnType) {
+      case ColumnType.COLUMN_TYPE_STRING:
+      case ColumnType.COLUMN_TYPE_BASE64:
+      case ColumnType.COLUMN_TYPE_JSON:
+      case ColumnType.COLUMN_TYPE_YAML:
+        return store.stringValues[rowIndex];
+      case ColumnType.COLUMN_TYPE_INT64:
+        return store.int64Values[rowIndex].toString();
+      case ColumnType.COLUMN_TYPE_DATE:
+        return _formatUnixSeconds(
+          store.int64Values[rowIndex],
+          includeTime: false,
+        );
+      case ColumnType.COLUMN_TYPE_DATETIME:
+        return _formatUnixSeconds(
+          store.int64Values[rowIndex],
+          includeTime: true,
+        );
+      case ColumnType.COLUMN_TYPE_UINT64:
+        return store.uint64Values[rowIndex].toString();
+      case ColumnType.COLUMN_TYPE_FLOAT64:
+        return store.float64Values[rowIndex].toString();
+      case ColumnType.COLUMN_TYPE_BOOL:
+        return store.boolValues[rowIndex].toString();
+      case ColumnType.COLUMN_TYPE_UNSPECIFIED:
+        throw FormatException(
+          'column "${column.name}" has an unspecified data type',
+        );
+    }
+    throw FormatException(
+      'column "${column.name}" has unsupported type ${column.columnType}',
+    );
+  }
+
+  String _formatUnixSeconds(
+    $fixnum.Int64 unixSeconds, {
+    required bool includeTime,
+  }) {
+    final value = DateTime.fromMillisecondsSinceEpoch(
+      unixSeconds.toInt() * Duration.millisecondsPerSecond,
+      isUtc: true,
+    );
+    final date =
+        '${value.year.toString().padLeft(4, '0')}-'
+        '${value.month.toString().padLeft(2, '0')}-'
+        '${value.day.toString().padLeft(2, '0')}';
+    if (!includeTime) return date;
+
+    return '$date '
+        '${value.hour.toString().padLeft(2, '0')}:'
+        '${value.minute.toString().padLeft(2, '0')}:'
+        '${value.second.toString().padLeft(2, '0')}';
+  }
+
+  void _sortBy(dsv.Column column) {
+    if (_loading) return;
+    setState(() {
+      if (_sortColumnName == column.name) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumnName = column.name;
+        _sortAscending = true;
+      }
+    });
+    _fetchPage(pageIndex: 0);
+  }
+
+  void _reorderColumns(int oldIndex, int newIndex) {
+    if (_loading) return;
+    if (newIndex == oldIndex) return;
+
+    setState(() {
+      final columns = List<dsv.Column>.of(_columns);
+      final movedColumn = columns.removeAt(oldIndex);
+      columns.insert(newIndex, movedColumn);
+      _columns = columns;
+
+      _rows = [
+        for (final currentRow in _rows)
+          () {
+            final row = List<String>.of(currentRow);
+            final movedValue = row.removeAt(oldIndex);
+            row.insert(newIndex, movedValue);
+            return row;
+          }(),
+      ];
+      final visibleNames = {for (final column in _columns) column.name};
+      final reorderedVisibleNames = _columns.map((column) => column.name);
+      final reorderedIterator = reorderedVisibleNames.iterator;
+      _columnOrder = [
+        for (final name in _columnOrder)
+          if (visibleNames.contains(name))
+            (reorderedIterator..moveNext()).current
+          else
+            name,
+      ];
+      if (_queryColumns.isNotEmpty) {
+        _queryColumns = [
+          for (final name in _columnOrder)
+            if (_queryColumns.contains(name)) name,
+        ];
+      }
+    });
+  }
+
+  void _resizeColumn(dsv.Column column, double delta) {
+    if (_loading || delta == 0) return;
+    setState(() {
+      _columnWidths[column.name] = math.max(
+        _minimumColumnWidth,
+        _columnWidth(column) + delta,
+      );
+    });
+  }
+
+  void _toggleColumn(String columnName, bool selected) {
+    if (_loading) return;
+    if (_primaryKeyColumnNames.contains(columnName)) return;
+    setState(() {
+      final selectedNames = Set<String>.of(_selectedColumnNames);
+      if (selected) {
+        selectedNames.add(columnName);
+      } else {
+        selectedNames.remove(columnName);
+      }
+      _selectedColumnNames = selectedNames;
+      _columnSelectionError = null;
+    });
+  }
+
+  void _applySelectedColumns() {
+    final selectedNames = {..._selectedColumnNames, ..._primaryKeyColumnNames};
+    if (selectedNames.isEmpty) {
+      setState(() {
+        _columnSelectionError = 'Select at least one column';
+      });
+      return;
+    }
+
+    setState(() {
+      _queryColumns = [
+        for (final name in _columnOrder)
+          if (selectedNames.contains(name)) name,
+      ];
+      if (_sortColumnName != null && !selectedNames.contains(_sortColumnName)) {
+        _sortColumnName = null;
+        _sortAscending = true;
+      }
+      _selectedColumnNames = selectedNames;
+      _columnSelectionError = null;
+    });
+    _fetchPage(pageIndex: 0);
+  }
+
+  Set<String> get _primaryKeyColumnNames => {
+    for (final column in _availableColumns)
+      if (_isPrimaryKey(column)) column.name,
+  };
+
+  List<String> get _queryColumnsWithPrimaryKeys {
+    if (_queryColumns.isEmpty) return const [];
+
+    final selectedNames = {..._queryColumns, ..._primaryKeyColumnNames};
+    return [
+      for (final name in _columnOrder)
+        if (selectedNames.contains(name)) name,
+    ];
+  }
+
+  bool _isPrimaryKey(dsv.Column column) {
+    final primaryKeyMask = $fixnum.Int64(
+      ColumnBitFlag.COLUMN_BIT_FLAG_PRIMARY_KEY.value,
+    );
+    return (column.bitFlags & primaryKeyMask) != $fixnum.Int64.ZERO;
+  }
+
+  void _openModifyRowForm(int rowIndex) {
+    final availableColumns = List<dsv.Column>.of(_availableColumns);
+    final valuesFuture = _gridContainsAllColumns
+        ? Future.value(_currentRowValues(rowIndex))
+        : _queryCompleteRow(rowIndex);
+    showDialog<void>(
+      context: context,
+      builder: (context) => _ModifyRowDialog(
+        columns: availableColumns,
+        valuesFuture: valuesFuture,
+      ),
+    );
+  }
+
+  bool get _gridContainsAllColumns {
+    if (_columns.length != _availableColumns.length) return false;
+    final visibleNames = {for (final column in _columns) column.name};
+    return _availableColumns.every(
+      (column) => visibleNames.contains(column.name),
+    );
+  }
+
+  Map<String, String> _currentRowValues(int rowIndex) {
+    return {
+      for (var columnIndex = 0; columnIndex < _columns.length; columnIndex++)
+        _columns[columnIndex].name: _rows[rowIndex][columnIndex],
+    };
+  }
+
+  Future<Map<String, String>> _queryCompleteRow(int rowIndex) async {
+    final request = QueryViewRequest(
+      sessionId: widget.session.sessionId,
+      viewId: widget.viewId,
+      start: $fixnum.Int64(_pageIndex * _pageSize + rowIndex),
+      limit: $fixnum.Int64.ONE,
+      orderBy: _sortColumnName == null
+          ? const []
+          : [OrderBy(columnName: _sortColumnName, asc: _sortAscending)],
+    );
+    final response = await _queryView(request);
+    final grid = _decodeGrid(response);
+    if (grid.rows.isEmpty) {
+      throw const _QueryViewException('The selected row no longer exists');
+    }
+
+    final values = <String, String>{
+      for (final column in _availableColumns) column.name: '',
+    };
+    for (var index = 0; index < grid.columns.length; index++) {
+      values[grid.columns[index].name] = grid.rows.first[index];
+    }
+    return values;
+  }
+
+  void _applyPageSize() {
+    final parsed = int.tryParse(_pageSizeController.text.trim());
+    if (parsed == null || parsed <= 0) {
+      setState(() {
+        _pageSizeError = 'Page size must be a positive integer';
+      });
+      return;
+    }
+
+    setState(() {
+      _pageSize = parsed;
+      _pageSizeError = null;
+    });
+    _fetchPage(pageIndex: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ColoredBox(
+      color: theme.colorScheme.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildToolbar(theme),
+          const Divider(height: 1),
+          if (_loading) const LinearProgressIndicator(minHeight: 2),
+          if (widget.viewId > $fixnum.Int64.ZERO) ...[
+            _buildColumnsSection(theme),
+            const Divider(height: 1),
+          ],
+          Expanded(child: _buildContent()),
+          const Divider(height: 1),
+          _buildPagination(theme),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildToolbar(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _tableName.isEmpty ? 'Browse data source view' : _tableName,
+                  style: theme.textTheme.titleLarge,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  'View ID: ${widget.viewId}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: _loading || widget.viewId <= $fixnum.Int64.ZERO
+                ? null
+                : _fetchPage,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    if (_errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: SelectableText(
+            _errorMessage!,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+      );
+    }
+    if (_columns.isEmpty) {
+      return _loading
+          ? const Center(child: CircularProgressIndicator())
+          : const Center(child: Text('No columns returned'));
+    }
+    return _buildGrid();
+  }
+
+  Widget _buildColumnsSection(ThemeData theme) {
+    return Material(
+      color: theme.colorScheme.surface,
+      child: ExpansionTile(
+        maintainState: true,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        title: const Text(
+          'Columns',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          '${_selectedColumnNames.length} of '
+          '${_availableColumns.length} selected',
+          style: theme.textTheme.bodySmall,
+        ),
+        children: [
+          if (_availableColumns.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                _loading ? 'Loading columns…' : 'No columns available',
+                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+              ),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 220),
+              child: SingleChildScrollView(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final column in _availableColumns)
+                        SizedBox(
+                          width: 260,
+                          child: CheckboxListTile(
+                            key: ValueKey(
+                              'view-column-checkbox-${column.name}',
+                            ),
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(
+                              _columnSelectionPrimaryLabel(column),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: _columnSelectionSecondaryLabel(column),
+                            value:
+                                _isPrimaryKey(column) ||
+                                _selectedColumnNames.contains(column.name),
+                            enabled: !_loading && !_isPrimaryKey(column),
+                            onChanged: _loading || _isPrimaryKey(column)
+                                ? null
+                                : (selected) => _toggleColumn(
+                                    column.name,
+                                    selected ?? false,
+                                  ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          Row(
+            children: [
+              Expanded(
+                child: _columnSelectionError == null
+                    ? const SizedBox.shrink()
+                    : Text(
+                        _columnSelectionError!,
+                        style: TextStyle(
+                          color: theme.colorScheme.error,
+                          fontSize: 12,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                key: const ValueKey('apply-view-columns'),
+                onPressed: _loading || _availableColumns.isEmpty
+                    ? null
+                    : _applySelectedColumns,
+                child: const Text('Apply'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGrid() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gridWidth = math.max(
+          constraints.maxWidth,
+          _columns.fold<double>(
+            _selectionColumnWidth,
+            (width, column) => width + _columnWidth(column),
+          ),
+        );
+        return Scrollbar(
+          controller: _horizontalController,
+          thumbVisibility: true,
+          scrollbarOrientation: ScrollbarOrientation.bottom,
+          notificationPredicate: (notification) =>
+              notification.metrics.axis == Axis.horizontal,
+          child: SingleChildScrollView(
+            controller: _horizontalController,
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: gridWidth,
+              height: constraints.maxHeight,
+              child: Column(
+                children: [
+                  _buildHeaderRow(),
+                  Expanded(
+                    child: Scrollbar(
+                      controller: _verticalController,
+                      thumbVisibility: true,
+                      child: _rows.isEmpty
+                          ? const Center(child: Text('No rows returned'))
+                          : ListView.separated(
+                              controller: _verticalController,
+                              itemCount: _rows.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, index) =>
+                                  _buildDataRow(index),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeaderRow() {
+    final theme = Theme.of(context);
+    final allRowsSelected =
+        _rows.isNotEmpty && _selectedRowIndexes.length == _rows.length;
+    final bool? selectAllValue = _selectedRowIndexes.isEmpty
+        ? false
+        : allRowsSelected
+        ? true
+        : null;
+    return Container(
+      height: 46,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHigh,
+        border: Border(bottom: BorderSide(color: theme.dividerColor)),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: _selectionColumnWidth,
+            height: 46,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(right: BorderSide(color: theme.dividerColor)),
+              ),
+              child: Tooltip(
+                message: allRowsSelected
+                    ? 'Deselect all rows'
+                    : 'Select all rows',
+                child: Checkbox(
+                  key: const ValueKey('browse-grid-select-all'),
+                  tristate: true,
+                  value: selectAllValue,
+                  onChanged: _loading || _rows.isEmpty
+                      ? null
+                      : (_) => _toggleAllRows(),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ReorderableListView.builder(
+              scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              itemCount: _columns.length,
+              onReorderItem: _reorderColumns,
+              itemBuilder: (context, index) {
+                final column = _columns[index];
+                return SizedBox(
+                  key: ValueKey('browse-column-${column.name}'),
+                  width: _columnWidth(column),
+                  height: 46,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        right: BorderSide(color: theme.dividerColor),
+                      ),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Tooltip(
+                              message: _columnDescription(column),
+                              child: InkWell(
+                                onTap: _loading ? null : () => _sortBy(column),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(
+                                    left: 10,
+                                    right: 4,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          _columnLabel(column),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      if (_sortColumnName == column.name)
+                                        Icon(
+                                          _sortAscending
+                                              ? Icons.arrow_upward
+                                              : Icons.arrow_downward,
+                                          size: 15,
+                                          color: theme.colorScheme.primary,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Tooltip(
+                            message: 'Drag to reorder ${column.name}',
+                            child: ReorderableDragStartListener(
+                              key: ValueKey(
+                                'browse-column-drag-${column.name}',
+                              ),
+                              index: index,
+                              enabled: !_loading,
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 14,
+                                ),
+                                child: Icon(Icons.drag_indicator, size: 16),
+                              ),
+                            ),
+                          ),
+                          Tooltip(
+                            message: 'Drag to resize ${column.name}',
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.resizeColumn,
+                              child: GestureDetector(
+                                key: ValueKey(
+                                  'browse-column-resize-${column.name}',
+                                ),
+                                behavior: HitTestBehavior.opaque,
+                                dragStartBehavior: DragStartBehavior.down,
+                                onHorizontalDragUpdate: _loading
+                                    ? null
+                                    : (details) => _resizeColumn(
+                                        column,
+                                        details.delta.dx,
+                                      ),
+                                child: SizedBox(
+                                  width: _resizeHandleWidth,
+                                  height: 46,
+                                  child: Center(
+                                    child: Container(
+                                      width: 1,
+                                      height: 30,
+                                      color: theme.dividerColor,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _toggleAllRows() {
+    setState(() {
+      if (_selectedRowIndexes.length == _rows.length) {
+        _selectedRowIndexes = <int>{};
+      } else {
+        _selectedRowIndexes = {
+          for (var rowIndex = 0; rowIndex < _rows.length; rowIndex++) rowIndex,
+        };
+      }
+    });
+  }
+
+  void _toggleRow(int rowIndex, bool selected) {
+    setState(() {
+      final selectedRows = Set<int>.of(_selectedRowIndexes);
+      if (selected) {
+        selectedRows.add(rowIndex);
+      } else {
+        selectedRows.remove(rowIndex);
+      }
+      _selectedRowIndexes = selectedRows;
+    });
+  }
+
+  Widget _buildDataRow(int rowIndex) {
+    final theme = Theme.of(context);
+    return ColoredBox(
+      color: rowIndex.isEven
+          ? theme.colorScheme.surface
+          : theme.colorScheme.surfaceContainerLowest,
+      child: SizedBox(
+        height: 40,
+        child: Row(
+          children: [
+            SizedBox(
+              width: _selectionColumnWidth,
+              height: 40,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(right: BorderSide(color: theme.dividerColor)),
+                ),
+                child: Checkbox(
+                  key: ValueKey('browse-grid-row-checkbox-$rowIndex'),
+                  value: _selectedRowIndexes.contains(rowIndex),
+                  onChanged: _loading
+                      ? null
+                      : (selected) => _toggleRow(rowIndex, selected ?? false),
+                ),
+              ),
+            ),
+            Expanded(
+              child: GestureDetector(
+                key: ValueKey('browse-grid-row-$rowIndex'),
+                behavior: HitTestBehavior.opaque,
+                onDoubleTap: _loading
+                    ? null
+                    : () => _openModifyRowForm(rowIndex),
+                child: Row(
+                  children: [
+                    for (
+                      var columnIndex = 0;
+                      columnIndex < _columns.length;
+                      columnIndex++
+                    )
+                      SizedBox(
+                        key: ValueKey(
+                          'browse-grid-cell-$rowIndex-'
+                          '${_columns[columnIndex].name}',
+                        ),
+                        width: _columnWidth(_columns[columnIndex]),
+                        height: 40,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border(
+                              right: BorderSide(color: theme.dividerColor),
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 9,
+                            ),
+                            child: SelectableText(
+                              _rows[rowIndex][columnIndex],
+                              maxLines: 1,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPagination(ThemeData theme) {
+    final hasValidViewId = widget.viewId > $fixnum.Int64.ZERO;
+    final canGoBack = !_loading && _errorMessage == null && _pageIndex > 0;
+    final canGoForward =
+        !_loading &&
+        _errorMessage == null &&
+        _columns.isNotEmpty &&
+        _rows.length == _pageSize;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          IconButton(
+            tooltip: 'Previous page',
+            onPressed: canGoBack
+                ? () => _fetchPage(pageIndex: _pageIndex - 1)
+                : null,
+            icon: const Icon(Icons.chevron_left),
+          ),
+          Text('Page ${_pageIndex + 1}'),
+          IconButton(
+            tooltip: 'Next page',
+            onPressed: canGoForward
+                ? () => _fetchPage(pageIndex: _pageIndex + 1)
+                : null,
+            icon: const Icon(Icons.chevron_right),
+          ),
+          const SizedBox(width: 8),
+          const Text('Page size'),
+          SizedBox(
+            width: 110,
+            child: TextField(
+              controller: _pageSizeController,
+              enabled: !_loading && hasValidViewId,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _applyPageSize(),
+              decoration: InputDecoration(
+                isDense: true,
+                errorText: _pageSizeError,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ),
+          OutlinedButton(
+            onPressed: _loading || !hasValidViewId ? null : _applyPageSize,
+            child: const Text('Apply'),
+          ),
+          Text(
+            '${_rows.length} row${_rows.length == 1 ? '' : 's'}',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  double _columnWidth(dsv.Column column) {
+    return _columnWidths[column.name] ?? _defaultColumnWidth(column);
+  }
+
+  double _defaultColumnWidth(dsv.Column column) {
+    switch (column.columnType) {
+      case ColumnType.COLUMN_TYPE_BOOL:
+        return 130;
+      case ColumnType.COLUMN_TYPE_INT64:
+      case ColumnType.COLUMN_TYPE_UINT64:
+      case ColumnType.COLUMN_TYPE_FLOAT64:
+      case ColumnType.COLUMN_TYPE_DATE:
+      case ColumnType.COLUMN_TYPE_DATETIME:
+        return 180;
+      case ColumnType.COLUMN_TYPE_STRING:
+      case ColumnType.COLUMN_TYPE_BASE64:
+      case ColumnType.COLUMN_TYPE_JSON:
+      case ColumnType.COLUMN_TYPE_YAML:
+      case ColumnType.COLUMN_TYPE_UNSPECIFIED:
+        return 240;
+    }
+    return 240;
+  }
+
+  String _columnLabel(dsv.Column column) {
+    if (column.englishName.trim().isNotEmpty &&
+        column.englishName != column.name) {
+      return '${column.englishName} (${column.name})';
+    }
+    if (column.cnName.trim().isNotEmpty && column.cnName != column.name) {
+      return '${column.cnName} (${column.name})';
+    }
+    return column.name;
+  }
+
+  String _columnSelectionPrimaryLabel(dsv.Column column) {
+    return column.englishName.trim().isEmpty
+        ? column.name
+        : column.englishName.trim();
+  }
+
+  Widget? _columnSelectionSecondaryLabel(dsv.Column column) {
+    final primaryLabel = _columnSelectionPrimaryLabel(column);
+    final cnName = column.cnName.trim();
+    if (cnName.isEmpty || cnName == primaryLabel) return null;
+    return Text(cnName, overflow: TextOverflow.ellipsis);
+  }
+
+  String _columnDescription(dsv.Column column) {
+    final parts = <String>[
+      column.name,
+      column.columnType.name,
+      if (column.cnName.trim().isNotEmpty) column.cnName,
+      if (column.comment.trim().isNotEmpty) column.comment,
+    ];
+    return parts.join('\n');
+  }
+}
+
+class _GridData {
+  const _GridData({required this.columns, required this.rows});
+
+  final List<dsv.Column> columns;
+  final List<List<String>> rows;
+}
+
+class _ModifyRowDialog extends StatelessWidget {
+  const _ModifyRowDialog({required this.columns, required this.valuesFuture});
+
+  final List<dsv.Column> columns;
+  final Future<Map<String, String>> valuesFuture;
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaSize = MediaQuery.sizeOf(context);
+    return AlertDialog(
+      title: const Text('Modify row'),
+      content: SizedBox(
+        width: math.min(mediaSize.width * 0.8, 680),
+        height: math.min(mediaSize.height * 0.7, 620),
+        child: FutureBuilder<Map<String, String>>(
+          future: valuesFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
+                    Text('Loading complete row…'),
+                  ],
+                ),
+              );
+            }
+            if (snapshot.hasError) {
+              final error = snapshot.error;
+              final message = error is _QueryViewException
+                  ? error.message
+                  : 'Unable to load row: $error';
+              return Center(
+                child: SelectableText(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              );
+            }
+            return _ModifyRowForm(
+              columns: columns,
+              values: snapshot.requireData,
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ModifyRowForm extends StatefulWidget {
+  const _ModifyRowForm({required this.columns, required this.values});
+
+  final List<dsv.Column> columns;
+  final Map<String, String> values;
+
+  @override
+  State<_ModifyRowForm> createState() => _ModifyRowFormState();
+}
+
+class _ModifyRowFormState extends State<_ModifyRowForm> {
+  late final Map<String, TextEditingController> _controllers = {
+    for (final column in widget.columns)
+      column.name: TextEditingController(
+        text: widget.values[column.name] ?? '',
+      ),
+  };
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Form(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(
+          children: [
+            for (var index = 0; index < widget.columns.length; index++) ...[
+              if (index > 0) const SizedBox(height: 16),
+              _buildColumnField(widget.columns[index]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildColumnField(dsv.Column column) {
+    final isDate = column.columnType == ColumnType.COLUMN_TYPE_DATE;
+    final isDateTime = column.columnType == ColumnType.COLUMN_TYPE_DATETIME;
+    if (isDate || isDateTime) {
+      return TextFormField(
+        key: ValueKey('modify-row-field-${column.name}'),
+        controller: _controllers[column.name],
+        keyboardType: TextInputType.datetime,
+        textInputAction: TextInputAction.next,
+        decoration: InputDecoration(
+          labelText: _modifyFormColumnLabel(column),
+          hintText: isDate ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:MI:SS',
+          border: const OutlineInputBorder(),
+          suffixIcon: IconButton(
+            key: ValueKey('modify-row-picker-${column.name}'),
+            tooltip: isDate ? 'Choose date' : 'Choose date and time',
+            onPressed: () =>
+                _pickTemporalValue(column, includeTime: isDateTime),
+            icon: Icon(isDate ? Icons.calendar_today : Icons.calendar_month),
+          ),
+        ),
+      );
+    }
+
+    final isMultiline = _isMultilineTextColumn(column);
+    if (isMultiline) {
+      return SizedBox(
+        height: 180,
+        child: TextFormField(
+          key: ValueKey('modify-row-field-${column.name}'),
+          controller: _controllers[column.name],
+          expands: true,
+          minLines: null,
+          maxLines: null,
+          keyboardType: TextInputType.multiline,
+          textInputAction: TextInputAction.newline,
+          textAlignVertical: TextAlignVertical.top,
+          decoration: InputDecoration(
+            labelText: _modifyFormColumnLabel(column),
+            alignLabelWithHint: true,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      );
+    }
+
+    return TextFormField(
+      key: ValueKey('modify-row-field-${column.name}'),
+      controller: _controllers[column.name],
+      maxLines: 1,
+      textInputAction: TextInputAction.next,
+      decoration: InputDecoration(
+        labelText: _modifyFormColumnLabel(column),
+        border: const OutlineInputBorder(),
+      ),
+    );
+  }
+
+  bool _isMultilineTextColumn(dsv.Column column) {
+    if (column.columnType == ColumnType.COLUMN_TYPE_JSON ||
+        column.columnType == ColumnType.COLUMN_TYPE_YAML) {
+      return true;
+    }
+
+    final value = _controllers[column.name]?.text ?? '';
+    if (value.contains('\n') || value.contains('\r')) return true;
+
+    final metadata = [
+      column.name,
+      column.englishName,
+      column.cnName,
+      column.comment,
+    ].join(' ').toLowerCase();
+    final tokens = metadata.split(RegExp('[^a-z0-9]+'));
+    return tokens.contains('json') ||
+        tokens.contains('yaml') ||
+        tokens.contains('yml');
+  }
+
+  Future<void> _pickTemporalValue(
+    dsv.Column column, {
+    required bool includeTime,
+  }) async {
+    final controller = _controllers[column.name]!;
+    final parsedValue = DateTime.tryParse(controller.text.trim());
+    final now = DateTime.now();
+    final initialValue = parsedValue ?? now;
+    final selectedDate = await showDatePicker(
+      context: context,
+      initialDate: initialValue,
+      firstDate: DateTime(1),
+      lastDate: DateTime(9999, 12, 31),
+    );
+    if (selectedDate == null || !mounted) return;
+
+    if (!includeTime) {
+      controller.text = _formatDate(selectedDate);
+      return;
+    }
+
+    final selectedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initialValue),
+    );
+    if (selectedTime == null || !mounted) return;
+    final seconds = parsedValue?.second ?? 0;
+    controller.text =
+        '${_formatDate(selectedDate)} '
+        '${selectedTime.hour.toString().padLeft(2, '0')}:'
+        '${selectedTime.minute.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}';
+  }
+
+  String _formatDate(DateTime value) {
+    return '${value.year.toString().padLeft(4, '0')}-'
+        '${value.month.toString().padLeft(2, '0')}-'
+        '${value.day.toString().padLeft(2, '0')}';
+  }
+
+  String _modifyFormColumnLabel(dsv.Column column) {
+    final englishName = column.englishName.trim().isEmpty
+        ? column.name
+        : column.englishName.trim();
+    final cnName = column.cnName.trim();
+    final displayName = cnName.isEmpty || cnName == englishName
+        ? englishName
+        : '$englishName ($cnName)';
+    return displayName == column.name
+        ? displayName
+        : '$displayName [${column.name}]';
+  }
+}
+
+class _QueryViewException implements Exception {
+  const _QueryViewException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}

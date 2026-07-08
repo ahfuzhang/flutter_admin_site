@@ -30,6 +30,8 @@ public partial struct ReadonlyColumn : IResettable, IDecoder
     public string CnName;
     [JsonPropertyName("comment")]
     public string Comment;
+    [JsonPropertyName("bit_flags")]
+    public ulong BitFlags;
     [JsonPropertyName("column_type")]
     public ColumnType ColumnType;
 
@@ -83,6 +85,15 @@ public partial struct ReadonlyColumn : IResettable, IDecoder
                         _pos += _slbComment;
                         this.Comment = Encoding.UTF8.GetString(binary.Slice(_pos, (int)_slenComment));
                         _pos += (int)_slenComment;
+                    }
+                    break;
+                case ColumnTags.TagBitFlags: // BitFlags
+                    {
+                        // varint / enum
+                        if (!TryReadVarint(binary, _pos, out ulong _varvBitFlags, out int _varbBitFlags))
+                            return Error.WithLoc(1, "bad varint BitFlags");
+                        this.BitFlags = (ulong)_varvBitFlags;
+                        _pos += _varbBitFlags;
                     }
                     break;
                 case ColumnTags.TagColumnType: // ColumnType
@@ -149,6 +160,8 @@ public partial struct ReadonlyColumn : IResettable, IDecoder
                     this.CnName = reader.GetString() ?? string.Empty;
             else if (_propSpan.SequenceEqual(ColumnTags.JsonKeyComment))
                     this.Comment = reader.GetString() ?? string.Empty;
+            else if (_propSpan.SequenceEqual(ColumnTags.JsonKeyBitFlags))
+                    { if (!Utf8Parser.TryParse(reader.ValueSpan, out ulong _fulBitFlags, out _)) return Error.WithLoc(1, "bad BitFlags"); this.BitFlags = _fulBitFlags; }
             else if (_propSpan.SequenceEqual(ColumnTags.JsonKeyColumnType))
                     { if (!Utf8Parser.TryParse(reader.ValueSpan, out int _evColumnType, out _)) return Error.WithLoc(1, "bad ColumnType"); this.ColumnType = (ColumnType)_evColumnType; }
             else { reader.Skip(); }
@@ -164,6 +177,7 @@ public partial struct ReadonlyColumn : IResettable, IDecoder
         dst.EnglishName = EnglishName;
         dst.CnName = CnName;
         dst.Comment = Comment;
+        dst.BitFlags = BitFlags;
         dst.ColumnType = ColumnType;
     }
 
@@ -175,6 +189,7 @@ public partial struct ReadonlyColumn : IResettable, IDecoder
         EnglishName = string.Empty;
         CnName = string.Empty;
         Comment = string.Empty;
+        BitFlags = 0;
         ColumnType = 0;
     }
 }

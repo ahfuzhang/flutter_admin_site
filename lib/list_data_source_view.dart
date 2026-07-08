@@ -7,9 +7,14 @@ import 'generated/data_source_view.pb.dart' as dsv;
 import 'session.dart';
 
 class ListDataSourceViewPage extends StatefulWidget {
-  const ListDataSourceViewPage({super.key, required this.session});
+  const ListDataSourceViewPage({
+    super.key,
+    required this.session,
+    required this.onBrowse,
+  });
 
   final AppSession session;
+  final ValueChanged<DataSourceView> onBrowse;
 
   @override
   State<ListDataSourceViewPage> createState() => _ListDataSourceViewPageState();
@@ -28,10 +33,10 @@ class _ListDataSourceViewPageState extends State<ListDataSourceViewPage> {
     'View ID', 'View Name', 'Data Source ID', 'Role ID', 'Table', 'Columns', 'Actions',
   ];
   static const List<double> _minColWidths = [
-    80.0, 120.0, 100.0, 80.0, 120.0, 200.0, 80.0,
+    80.0, 120.0, 100.0, 80.0, 120.0, 200.0, 140.0,
   ];
   final List<double> _colWidths = [
-    90.0, 160.0, 110.0, 90.0, 150.0, 320.0, 90.0,
+    90.0, 160.0, 110.0, 90.0, 150.0, 320.0, 150.0,
   ];
 
   final _headerHorizCtrl = ScrollController();
@@ -408,20 +413,35 @@ class _ListDataSourceViewPageState extends State<ListDataSourceViewPage> {
             SizedBox(
               width: _colWidths[6],
               height: 36,
-              child: Center(
-                child: SizedBox(
-                  height: 26,
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: theme.colorScheme.error,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    height: 26,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () => widget.onBrowse(view),
+                      child: const Text('Browse', style: TextStyle(fontSize: 12)),
                     ),
-                    onPressed: () => _removeView(view.viewId),
-                    child: const Text('Remove', style: TextStyle(fontSize: 12)),
                   ),
-                ),
+                  SizedBox(
+                    height: 26,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: theme.colorScheme.error,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () => _removeView(view.viewId),
+                      child: const Text('Remove', style: TextStyle(fontSize: 12)),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -462,16 +482,28 @@ class _ColumnFormRow {
     String cnName = '',
     this.columnType = ColumnType.COLUMN_TYPE_STRING,
     String comment = '',
+    $fixnum.Int64? bitFlags,
   })  : nameCtrl = TextEditingController(text: name),
         englishNameCtrl = TextEditingController(text: englishName),
         cnNameCtrl = TextEditingController(text: cnName),
-        commentCtrl = TextEditingController(text: comment);
+        commentCtrl = TextEditingController(text: comment),
+        bitFlags = bitFlags ?? $fixnum.Int64.ZERO;
 
   final TextEditingController nameCtrl;
   final TextEditingController englishNameCtrl;
   final TextEditingController cnNameCtrl;
   ColumnType columnType;
   final TextEditingController commentCtrl;
+  $fixnum.Int64 bitFlags;
+
+  bool hasBitFlag(ColumnBitFlag flag) {
+    return (bitFlags & $fixnum.Int64(flag.value)) != $fixnum.Int64.ZERO;
+  }
+
+  void setBitFlag(ColumnBitFlag flag, bool enabled) {
+    final mask = $fixnum.Int64(flag.value);
+    bitFlags = enabled ? bitFlags | mask : bitFlags & ~mask;
+  }
 
   void dispose() {
     nameCtrl.dispose();
@@ -514,6 +546,7 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
                 cnName: c.cnName,
                 columnType: c.columnType,
                 comment: c.comment,
+                bitFlags: c.bitFlags,
               ))
           .toList()
       : [];
@@ -551,10 +584,10 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
   }
 
   Future<void> _queryTableMeta() async {
-    final dataSourceIdText = _dataSourceIdCtrl.text.trim();
+    final dataSourceViewId = widget.existing?.viewId;
     final tableName = _tableCtrl.text.trim();
-    if (dataSourceIdText.isEmpty || int.tryParse(dataSourceIdText) == null) {
-      setState(() => _queryMetaError = 'Data Source ID must be a valid integer');
+    if (dataSourceViewId == null || dataSourceViewId == $fixnum.Int64.ZERO) {
+      setState(() => _queryMetaError = 'Data Source View ID is required');
       return;
     }
     if (tableName.isEmpty) {
@@ -570,7 +603,7 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
     try {
       final request = QueryTableMetaRequest(
         sessionId: widget.session.sessionId,
-        dataSourceId: $fixnum.Int64(int.parse(dataSourceIdText)),
+        dataSourceViewId: dataSourceViewId,
         tableName: tableName,
       );
       final baseUrl = widget.session.siteUrl;
@@ -597,6 +630,7 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
                     cnName: c.cnName,
                     columnType: c.columnType,
                     comment: c.comment,
+                    bitFlags: c.bitFlags,
                   )));
           });
         } else {
@@ -634,6 +668,7 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
                 cnName: c.cnNameCtrl.text.trim(),
                 columnType: c.columnType,
                 comment: c.commentCtrl.text.trim(),
+                bitFlags: c.bitFlags,
               ))
           .toList();
 
@@ -722,6 +757,13 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
 
   static const double _commentFieldWidth = 200;
 
+  static const List<(ColumnBitFlag, String)> _columnBitFlagOptions = [
+    (ColumnBitFlag.COLUMN_BIT_FLAG_PRIMARY_KEY, 'Primary Key'),
+    (ColumnBitFlag.COLUMN_BIT_FLAG_AUTO_INCREMENT, 'Auto Increment'),
+    (ColumnBitFlag.COLUMN_BIT_FLAG_UNIQUE_INDEX, 'Unique Index'),
+    (ColumnBitFlag.COLUMN_BIT_FLAG_INDEX, 'Index'),
+  ];
+
   Widget _columnTextField(
     String label,
     TextEditingController ctrl, {
@@ -761,6 +803,40 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
     );
   }
 
+  Widget _columnBitFlagsField(_ColumnFormRow col) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InputDecorator(
+        decoration: const InputDecoration(
+          labelText: 'Bit Flags',
+          border: OutlineInputBorder(),
+        ),
+        child: Wrap(
+          spacing: 16,
+          children: [
+            for (final option in _columnBitFlagOptions)
+              SizedBox(
+                width: 170,
+                child: CheckboxListTile(
+                  value: col.hasBitFlag(option.$1),
+                  title: Text(option.$2),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  onChanged: (checked) {
+                    if (checked != null) {
+                      setState(() => col.setBitFlag(option.$1, checked));
+                    }
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _columnRow(int index) {
     final col = _columns[index];
     return Container(
@@ -790,6 +866,7 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
           _columnTextField('CN Name', col.cnNameCtrl),
           _columnTypeField(col),
           _columnTextField('Comment', col.commentCtrl, width: _commentFieldWidth),
+          if (widget.isModify) _columnBitFlagsField(col),
         ],
       ),
     );
@@ -824,28 +901,30 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
                     validator: _validateInt,
                     keyboardType: TextInputType.number),
                 _field('Table', _tableCtrl),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    icon: _queryingMeta
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.search, size: 18),
-                    label: const Text('Query Metadata'),
-                    onPressed: _queryingMeta ? null : _queryTableMeta,
-                  ),
-                ),
-                if (_queryMetaError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      _queryMetaError!,
-                      style: const TextStyle(color: Colors.red, fontSize: 13),
+                if (widget.isModify) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      icon: _queryingMeta
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.search, size: 18),
+                      label: const Text('Query Metadata'),
+                      onPressed: _queryingMeta ? null : _queryTableMeta,
                     ),
                   ),
+                  if (_queryMetaError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        _queryMetaError!,
+                        style: const TextStyle(color: Colors.red, fontSize: 13),
+                      ),
+                    ),
+                ],
                 const SizedBox(height: 12),
                 Text('Columns', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 8),

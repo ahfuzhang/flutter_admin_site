@@ -18,6 +18,30 @@ namespace Generated.CSharpBackend.API.V1.DataSourceView;
 
 // ─── Enums ───────────────────────────────────────────────────────────────────
 
+public enum ColumnBitFlag : int
+{
+    COLUMN_BIT_FLAG_UNSPECIFIED = 0,
+    COLUMN_BIT_FLAG_PRIMARY_KEY = 1,
+    COLUMN_BIT_FLAG_AUTO_INCREMENT = 2,
+    COLUMN_BIT_FLAG_UNIQUE_INDEX = 4,
+    COLUMN_BIT_FLAG_INDEX = 8,
+}
+
+public enum Operator : int
+{
+    OPERATOR_UNSPECIFIED = 0,
+    OPERATOR_EQUAL = 1,
+    OPERATOR_NOT_EQUAL = 2,
+    OPERATOR_GREATER_THAN = 3,
+    OPERATOR_LESS_THAN = 4,
+    OPERATOR_GREATER_THAN_OR_EQUAL = 5,
+    OPERATOR_LESS_THAN_OR_EQUAL = 6,
+    OPERATOR_LIKE = 7,
+    OPERATOR_NOT_LIKE = 8,
+    OPERATOR_IN = 9,
+    OPERATOR_NOT_IN = 10,
+}
+
 public enum ColumnType : int
 {
     COLUMN_TYPE_UNSPECIFIED = 0,

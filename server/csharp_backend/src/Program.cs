@@ -1,8 +1,8 @@
 namespace CSharpBackend;
 
-using System.Runtime.InteropServices;
 using CmdlineArgs;
 using Metrics;
+using Microsoft.AspNetCore.Connections;
 using QiWa.DebugUtils;
 //using Generated.CSharpBackend;
 using CSharpBackend.Config;
@@ -116,39 +116,58 @@ internal static class Program
         SnapshotMetricExporter.Singleton!.AddCountersGenerator<Generated.CSharpBackend.API.V1.Login.Rpc.LoginServiceCounters>(Generated.CSharpBackend.API.V1.Login.Rpc.LoginService.SumCounters);
         SnapshotMetricExporter.Singleton!.AddCountersGenerator<Generated.CSharpBackend.API.V1.Menu.Rpc.MenuServiceCounters>(Generated.CSharpBackend.API.V1.Menu.Rpc.MenuService.SumCounters);
 
-        // Graceful Shutdown
-        var cts = new CancellationTokenSource();
-        // 注册 SIGTERM 信号处理（k8s 会发送 SIGTERM 关闭 pod）
-        using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, ctx =>
+        // WebApplication 内置的 ConsoleLifetime 统一处理 Ctrl+C(SIGINT)、
+        // SIGQUIT 和 SIGTERM，并通过 ApplicationStopping 触发 graceful shutdown。
+        // 不再额外注册 Console.CancelKeyPress/PosixSignalRegistration，避免两套
+        // 信号处理与两套 cancellation state 之间发生竞态。
+        route.Route.IsShuttingDown = false;
+        app.Lifetime.ApplicationStopping.Register(() =>
         {
-            ctx.Cancel = true;
-            cts.Cancel();
+            route.Route.IsShuttingDown = true;
         });
-        // Ctrl+C
-        Console.CancelKeyPress += (_, e) =>
+        app.Lifetime.ApplicationStarted.Register(() =>
         {
-            e.Cancel = true;
-            cts.Cancel();
-        };
+            ThreadLocalLogger.Current.Info(
+                Field.String("event"u8, "server_started"),
+                Field.Int64("http1_port"u8, options.Http1Port)
+            );
+        });
 
-        await app.StartAsync(cts.Token);  // 开始监听端口
-        //
-        ThreadLocalLogger.Current.Info(
-            Field.String("event"u8, "server_started"),
-            Field.Int64("http1_port"u8, options.Http1Port)
-        );
-
+        var exitBecauseAddressIsInUse = false;
         try
         {
-            await Task.Delay(-1, cts.Token);  // Main() 函数会阻塞在这里
+            // RunAsync 等待 Host lifetime 的关闭信号，随后调用 StopAsync，
+            // 等待 Kestrel 完成在途请求，并最终释放 WebApplication。
+            await app.RunAsync();
         }
-        catch (TaskCanceledException) { }
+        catch (Exception ex) when (IsAddressInUseException(ex))
+        {
+            Console.Error.WriteLine($"server startup failed: {ex.Message}");
+            exitBecauseAddressIsInUse = true;
+        }
+        finally
+        {
+            // 启动失败时 ApplicationStopping 可能不会触发，仍需进入清理路径。
+            route.Route.IsShuttingDown = true;
+            Shutdown(options);
+        }
 
-        route.Route.IsShuttingDown = true;
-        await app.StopAsync();
+        if (exitBecauseAddressIsInUse)
+        {
+            Environment.Exit(1);
+        }
+    }
 
-        // 关闭前清理资源
-        Shutdown(options);
+    private static bool IsAddressInUseException(Exception exception)
+    {
+        for (Exception? current = exception; current != null; current = current.InnerException)
+        {
+            if (current is AddressInUseException)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void Shutdown(ServerCommandLineOptions options)

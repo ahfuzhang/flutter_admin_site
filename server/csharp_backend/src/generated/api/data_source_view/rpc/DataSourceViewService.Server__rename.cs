@@ -81,6 +81,7 @@ public class APICounters : QiWa.Metrics.IMetricFormatter
     }
 }
 
+// todo: 支持多个 service
 public class DataSourceViewServiceCounters : QiWa.Metrics.IMetricFormatter
 {
 
@@ -89,6 +90,7 @@ public class DataSourceViewServiceCounters : QiWa.Metrics.IMetricFormatter
     public APICounters ModifyDataSourceView = new APICounters("DataSourceViewService", "ModifyDataSourceView");
     public APICounters RemoveDataSourceView = new APICounters("DataSourceViewService", "RemoveDataSourceView");
     public APICounters QueryTableMeta = new APICounters("DataSourceViewService", "QueryTableMeta");
+    public APICounters QueryView = new APICounters("DataSourceViewService", "QueryView");
 
     public void ToPrometheusText(ref RentedBuffer buf)
     {
@@ -97,6 +99,7 @@ public class DataSourceViewServiceCounters : QiWa.Metrics.IMetricFormatter
         ModifyDataSourceView.ToPrometheusText(ref buf);
         RemoveDataSourceView.ToPrometheusText(ref buf);
         QueryTableMeta.ToPrometheusText(ref buf);
+        QueryView.ToPrometheusText(ref buf);
     }
 
     public void Sum(DataSourceViewServiceCounters dst)
@@ -106,6 +109,7 @@ public class DataSourceViewServiceCounters : QiWa.Metrics.IMetricFormatter
         ModifyDataSourceView.Sum(dst.ModifyDataSourceView);
         RemoveDataSourceView.Sum(dst.RemoveDataSourceView);
         QueryTableMeta.Sum(dst.QueryTableMeta);
+        QueryView.Sum(dst.QueryView);
     }
 }
 
@@ -129,6 +133,10 @@ public partial class DataSourceViewService // 这里是 service 的名字
     );
     internal static readonly DefaultObjectPool<QueryTableMetaContext> QueryTableMetaContextPool = new DefaultObjectPool<QueryTableMetaContext>(
         new ContextObjectPolicy<QueryTableMetaContext>(),
+        maximumRetained: ServerConfig.MaxCocurrentCount
+    );
+    internal static readonly DefaultObjectPool<QueryViewContext> QueryViewContextPool = new DefaultObjectPool<QueryViewContext>(
+        new ContextObjectPolicy<QueryViewContext>(),
         maximumRetained: ServerConfig.MaxCocurrentCount
     );
 
@@ -423,6 +431,36 @@ public partial class DataSourceViewService // 这里是 service 的名字
         }
         return (responseBytes, default);
     }
+    public static async Task<(byte[]?, Error)> QueryView(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.QueryView.RequestTotal);
+        QueryViewContext ctx = QueryViewContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            QueryViewContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<QueryViewContext, ReadonlyQueryViewRequest>(
+            context,
+            ctx,
+            Counters.QueryView,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyQueryViewRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<QueryViewResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
 
     public static readonly Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>> PathToMethodMap = new Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>>()
     {
@@ -436,6 +474,8 @@ public partial class DataSourceViewService // 这里是 service 的名字
         { "/api/v1/remove_data_source_view", RemoveDataSourceView },
         { "/DataSourceViewService/QueryTableMeta", QueryTableMeta },
         { "/api/v1/query_table_meta", QueryTableMeta },
+        { "/DataSourceViewService/QueryView", QueryView },
+        { "/api/v1/query_view", QueryView },
     };
 
     public static string? PathPrefix;
@@ -459,6 +499,9 @@ public partial class DataSourceViewService // 这里是 service 的名字
             case "/DataSourceViewService/QueryTableMeta":
             case "/api/v1/query_table_meta":
                 return await QueryTableMeta(context);
+            case "/DataSourceViewService/QueryView":
+            case "/api/v1/query_view":
+                return await QueryView(context);
             default:
                 // 多个 service 的时候，直接连续调用多个 Route 函数。上层根据是否返回 404 来知道有没有命中路径
                 return (null, new Error(code: 404, message:""));

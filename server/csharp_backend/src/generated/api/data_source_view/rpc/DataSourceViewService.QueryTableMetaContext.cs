@@ -27,13 +27,22 @@ class QueryTableMetaContext : ContextBase, QiWa.Common.IResettable, QiWa.Kestrel
 
     public async ValueTask<Error> RunAsync()
     {
-        ulong dataSourceId = Request.DataSourceId;  // ref var 不能跨越 async 方法中的 await 边界使用，这里先拷贝出需要的值。
+        ulong dataSourceViewId = Request.DataSourceViewId;  // ref var 不能跨越 async 方法中的 await 边界使用，这里先拷贝出需要的值。
         string tableName = Request.TableName;
         // todo: 鉴权功能没做
-        if (dataSourceId == 0 || string.IsNullOrEmpty(tableName))
+        if (dataSourceViewId == 0 || string.IsNullOrEmpty(tableName))
         {
             Response.Code = 1;
-            Response.Message = "data_source_id and table_name are required";
+            Response.Message = "data_source_view_id and table_name are required";
+            return default;
+        }
+
+        // step 0: 根据 data_source_view_id 从 data_source_views 表找到对应的 data_source_id
+        var (dataSourceId, viewErr) = await LoadDataSourceIdAsync(dataSourceViewId);
+        if (viewErr.Err())
+        {
+            Response.Code = 2;
+            Response.Message = viewErr.Message;
             return default;
         }
 
@@ -118,7 +127,7 @@ class QueryTableMetaContext : ContextBase, QiWa.Common.IResettable, QiWa.Kestrel
             return default;
         }
 
-        // step 4: 根据 table 的名字，读出 information_schema 表中，关于表的列名、字段类型、comment 信息
+        // step 4: 根据 table 的名字，读出 information_schema 表中，关于表的列、主键、自增和索引信息
         if (Response.Columns == null)
         {
             Response.Columns = new List<Column>(64);
@@ -127,8 +136,44 @@ class QueryTableMetaContext : ContextBase, QiWa.Common.IResettable, QiWa.Kestrel
         try
         {
             await using var cmd = conn.CreateCommand();
-            cmd.CommandText = "select column_name,data_type,column_type,column_comment from information_schema.columns " +
-                "where table_schema=@table_schema and table_name=@table_name order by ordinal_position";
+            cmd.CommandText = """
+                select
+                    c.column_name,
+                    c.data_type,
+                    c.column_type,
+                    c.column_comment,
+                    exists (
+                        select 1
+                        from information_schema.statistics s
+                        where s.table_schema = c.table_schema
+                          and s.table_name = c.table_name
+                          and s.column_name = c.column_name
+                          and s.index_name = 'PRIMARY'
+                    ) as is_primary_key,
+                    instr(lower(c.extra), 'auto_increment') > 0 as is_auto_increment,
+                    exists (
+                        select 1
+                        from information_schema.statistics s
+                        where s.table_schema = c.table_schema
+                          and s.table_name = c.table_name
+                          and s.column_name = c.column_name
+                          and s.index_name <> 'PRIMARY'
+                          and s.non_unique = 0
+                    ) as has_unique_index,
+                    exists (
+                        select 1
+                        from information_schema.statistics s
+                        where s.table_schema = c.table_schema
+                          and s.table_name = c.table_name
+                          and s.column_name = c.column_name
+                          and s.index_name <> 'PRIMARY'
+                          and s.non_unique = 1
+                    ) as has_index
+                from information_schema.columns c
+                where c.table_schema = @table_schema
+                  and c.table_name = @table_name
+                order by c.ordinal_position
+                """;
             cmd.Parameters.AddWithValue("@table_schema", dbName);
             cmd.Parameters.AddWithValue("@table_name", tableName);
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -138,11 +183,30 @@ class QueryTableMetaContext : ContextBase, QiWa.Common.IResettable, QiWa.Kestrel
                 string dataType = reader.GetString(1);
                 string fullColumnType = reader.GetString(2);
                 string comment = reader.IsDBNull(3) ? string.Empty : reader.GetString(3);
+                ulong bitFlags = 0;
+                if (reader.GetBoolean(4))
+                {
+                    bitFlags |= (ulong)ColumnBitFlag.COLUMN_BIT_FLAG_PRIMARY_KEY;
+                }
+                if (reader.GetBoolean(5))
+                {
+                    bitFlags |= (ulong)ColumnBitFlag.COLUMN_BIT_FLAG_AUTO_INCREMENT;
+                }
+                if (reader.GetBoolean(6))
+                {
+                    bitFlags |= (ulong)ColumnBitFlag.COLUMN_BIT_FLAG_UNIQUE_INDEX;
+                }
+                if (reader.GetBoolean(7))
+                {
+                    bitFlags |= (ulong)ColumnBitFlag.COLUMN_BIT_FLAG_INDEX;
+                }
                 columns.Add(new Column
                 {
                     Name = columnName,
+                    EnglishName = columnName,
                     ColumnType = MapColumnType(dataType, fullColumnType),
                     Comment = comment,
+                    BitFlags = bitFlags,
                 });
             }
         }
@@ -161,6 +225,41 @@ class QueryTableMetaContext : ContextBase, QiWa.Common.IResettable, QiWa.Kestrel
         Response.Code = 0;
         Response.Message = $"read {columns.Count} columns of table {tableName}";
         return default;
+    }
+
+    // step 0: 根据 data_source_view_id 从 data_source_views 表读出 data_source_id
+    private static async ValueTask<(ulong dataSourceId, Error err)> LoadDataSourceIdAsync(ulong dataSourceViewId)
+    {
+        ulong dataSourceId = 0;
+        bool found = false;
+
+        (Connection? db, Error err) = await DbPool.Pool!.GetAsync();
+        if (err.Err())
+        {
+            return (0, err);
+        }
+        using (db)
+        {
+            var (_, err1) = await db!.ExecuteReaderAsync(
+                sql: "select data_source_id from data_source_views where view_id=@view_id limit 1",
+                parameters: [new SqlParam { Name = "@view_id", DataType = MySqlDbType.UInt64, Value = dataSourceViewId }],
+                eachRowFunc: (reader) =>
+                {
+                    dataSourceId = reader.GetUInt64(0);
+                    found = true;
+                    return default;
+                }
+            );
+            if (err1.Err())
+            {
+                return (0, err1);
+            }
+        }
+        if (!found)
+        {
+            return (0, Error.WithLoc(1, $"data_source_view not found, data_source_view_id={dataSourceViewId}"));
+        }
+        return (dataSourceId, default);
     }
 
     // step 5: 对列的数据类型进行映射

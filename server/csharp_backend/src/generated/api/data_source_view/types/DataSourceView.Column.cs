@@ -23,11 +23,13 @@ internal struct ColumnTags
     internal const int TagEnglishName = 2;
     internal const int TagCnName = 3;
     internal const int TagComment = 5;
+    internal const int TagBitFlags = 6;
     internal const int TagColumnType = 4;
     internal static ReadOnlySpan<byte> JsonKeyName => "name"u8;
     internal static ReadOnlySpan<byte> JsonKeyEnglishName => "english_name"u8;
     internal static ReadOnlySpan<byte> JsonKeyCnName => "cn_name"u8;
     internal static ReadOnlySpan<byte> JsonKeyComment => "comment"u8;
+    internal static ReadOnlySpan<byte> JsonKeyBitFlags => "bit_flags"u8;
     internal static ReadOnlySpan<byte> JsonKeyColumnType => "column_type"u8;
 }
 
@@ -45,6 +47,8 @@ public partial struct Column : IResettable, IEncoder
     public string CnName;
     [JsonPropertyName("comment")]
     public string Comment;
+    [JsonPropertyName("bit_flags")]
+    public ulong BitFlags;
     [JsonPropertyName("column_type")]
     public ColumnType ColumnType;
 
@@ -72,6 +76,10 @@ public partial struct Column : IResettable, IEncoder
         {
             int _lenComment = Encoding.UTF8.GetByteCount(Comment);
             _size += 1 /* TagSize(ColumnTags.TagComment, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_lenComment) | 1UL) + 6) / 7 + (_lenComment));
+        }
+        if (BitFlags != 0)
+        {
+            _size += 1 /* TagSize(ColumnTags.TagBitFlags, Varint=0) */ + (64 - BitOperations.LeadingZeroCount((ulong)((ulong)BitFlags) | 1UL) + 6) / 7;
         }
         if ((int)ColumnType != 0)
         {
@@ -103,6 +111,11 @@ public partial struct Column : IResettable, IEncoder
         {
             WriteTag(ref buf, ColumnTags.TagComment, WireTypeLenDelim);
             WriteString(ref buf, Comment);
+        }
+        if (BitFlags != 0)
+        {
+            WriteTag(ref buf, ColumnTags.TagBitFlags, WireTypeVarint);
+            WriteVarint(ref buf, (ulong)BitFlags);
         }
         if ((int)ColumnType != 0)
         {
@@ -146,6 +159,13 @@ public partial struct Column : IResettable, IEncoder
             buf.AppendAsJsonEscapedString(Comment);
             buf.Append((byte)'"');
         }
+        if (BitFlags != 0)
+        {
+            if (!_first) buf.Append((byte)','); _first = false;
+            buf.Append((byte)'"'); buf.Append(ColumnTags.JsonKeyBitFlags); buf.Append("\":\""u8);
+            buf.Append(BitFlags);
+            buf.Append((byte)'"');
+        }
         if ((int)ColumnType != 0)
         {
             if (!_first) buf.Append((byte)','); _first = false;
@@ -163,6 +183,7 @@ public partial struct Column : IResettable, IEncoder
         EnglishName = string.Empty;
         CnName = string.Empty;
         Comment = string.Empty;
+        BitFlags = 0;
         ColumnType = 0;
     }
 }

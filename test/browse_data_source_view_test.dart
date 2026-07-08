@@ -1,0 +1,397 @@
+import 'package:fixnum/fixnum.dart' as $fixnum;
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'package:flutter_admin_site/browse_data_source_view.dart';
+import 'package:flutter_admin_site/generated/data_source_view.pb.dart' as dsv;
+import 'package:flutter_admin_site/session.dart';
+
+void main() {
+  const session = AppSession(
+    siteUrl: 'https://example.test/admin',
+    sessionId: 'session-123',
+    userName: 'tester',
+  );
+
+  testWidgets('requires a positive view_id', (tester) async {
+    var requestCount = 0;
+    final client = MockClient((_) async {
+      requestCount++;
+      return http.Response('', 500);
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BrowseDataSourceViewPage(
+            session: session,
+            viewId: $fixnum.Int64.ZERO,
+            client: client,
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text('view_id is required and must be greater than 0'),
+      findsOneWidget,
+    );
+    expect(requestCount, 0);
+  });
+
+  testWidgets('queries, renders, sorts, and paginates view data', (
+    tester,
+  ) async {
+    final requests = <dsv.QueryViewRequest>[];
+    final client = MockClient((request) async {
+      expect(request.url.path, '/admin/api/v1/query_view');
+      final query = dsv.QueryViewRequest.fromBuffer(request.bodyBytes);
+      requests.add(query);
+
+      const names = ['Alice', 'Bob'];
+      final ids = [$fixnum.Int64(11), $fixnum.Int64(12)];
+      final dates = [
+        $fixnum.Int64(
+          DateTime.utc(2026, 7, 3).millisecondsSinceEpoch ~/
+              Duration.millisecondsPerSecond,
+        ),
+        $fixnum.Int64(
+          DateTime.utc(2026, 7, 4).millisecondsSinceEpoch ~/
+              Duration.millisecondsPerSecond,
+        ),
+      ];
+      final dateTimes = [
+        $fixnum.Int64(
+          DateTime.utc(2026, 7, 3, 14, 5, 6).millisecondsSinceEpoch ~/
+              Duration.millisecondsPerSecond,
+        ),
+        $fixnum.Int64(
+          DateTime.utc(2026, 7, 4, 15, 6, 7).millisecondsSinceEpoch ~/
+              Duration.millisecondsPerSecond,
+        ),
+      ];
+      const jsonValues = ['{"name":"Alice"}', '{"name":"Bob"}'];
+      const yamlValues = ['name: Alice', 'name: Bob'];
+      final start = query.start.toInt();
+      final end = (start + query.limit.toInt()).clamp(0, names.length);
+      final safeStart = start.clamp(0, names.length);
+      final allData = <String, dsv.StoreByDataType>{
+        'id': dsv.StoreByDataType(uint64Values: ids.sublist(safeStart, end)),
+        'name': dsv.StoreByDataType(
+          stringValues: names.sublist(safeStart, end),
+        ),
+        'birthday': dsv.StoreByDataType(
+          int64Values: dates.sublist(safeStart, end),
+        ),
+        'created_at': dsv.StoreByDataType(
+          int64Values: dateTimes.sublist(safeStart, end),
+        ),
+        'profile_json': dsv.StoreByDataType(
+          stringValues: jsonValues.sublist(safeStart, end),
+        ),
+        'profile_yaml': dsv.StoreByDataType(
+          stringValues: yamlValues.sublist(safeStart, end),
+        ),
+      };
+      final selectedNames = query.columns.isEmpty
+          ? allData.keys.toSet()
+          : query.columns.toSet();
+      final response = dsv.QueryViewResponse(
+        data: allData.entries.where(
+          (entry) => selectedNames.contains(entry.key),
+        ),
+        defines: dsv.View(
+          table: 'users',
+          columns: [
+            dsv.Column(
+              name: 'id',
+              englishName: 'ID',
+              cnName: 'ID',
+              columnType: dsv.ColumnType.COLUMN_TYPE_UINT64,
+              bitFlags: $fixnum.Int64(
+                dsv.ColumnBitFlag.COLUMN_BIT_FLAG_PRIMARY_KEY.value,
+              ),
+            ),
+            dsv.Column(
+              name: 'name',
+              englishName: 'Name',
+              cnName: '姓名',
+              columnType: dsv.ColumnType.COLUMN_TYPE_STRING,
+            ),
+            dsv.Column(
+              name: 'birthday',
+              columnType: dsv.ColumnType.COLUMN_TYPE_DATE,
+            ),
+            dsv.Column(
+              name: 'created_at',
+              columnType: dsv.ColumnType.COLUMN_TYPE_DATETIME,
+            ),
+            dsv.Column(
+              name: 'profile_json',
+              englishName: 'Profile JSON',
+              columnType: dsv.ColumnType.COLUMN_TYPE_STRING,
+            ),
+            dsv.Column(
+              name: 'profile_yaml',
+              englishName: 'Profile YAML',
+              columnType: dsv.ColumnType.COLUMN_TYPE_STRING,
+            ),
+          ],
+        ),
+      );
+      return http.Response.bytes(
+        response.writeToBuffer(),
+        200,
+        headers: const {'content-type': 'application/protobuf'},
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 700,
+            height: 500,
+            child: BrowseDataSourceViewPage(
+              session: session,
+              viewId: $fixnum.Int64(42),
+              client: client,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(requests, hasLength(1));
+    expect(requests.single.sessionId, 'session-123');
+    expect(requests.single.viewId, $fixnum.Int64(42));
+    expect(requests.single.start, $fixnum.Int64.ZERO);
+    expect(requests.single.limit, $fixnum.Int64(50));
+    expect(requests.single.columns, isEmpty);
+    expect(find.text('users'), findsOneWidget);
+    expect(find.text('ID (id)'), findsOneWidget);
+    expect(find.text('Name (name)'), findsOneWidget);
+    expect(find.text('11'), findsOneWidget);
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('Bob'), findsOneWidget);
+    expect(find.text('2026-07-03'), findsOneWidget);
+    expect(find.text('2026-07-03 14:05:06'), findsOneWidget);
+
+    final selectAllCheckbox = find.byKey(
+      const ValueKey('browse-grid-select-all'),
+    );
+    final firstRowCheckbox = find.byKey(
+      const ValueKey('browse-grid-row-checkbox-0'),
+    );
+    final secondRowCheckbox = find.byKey(
+      const ValueKey('browse-grid-row-checkbox-1'),
+    );
+    expect(tester.widget<Checkbox>(selectAllCheckbox).value, isFalse);
+    expect(tester.widget<Checkbox>(firstRowCheckbox).value, isFalse);
+    expect(tester.widget<Checkbox>(secondRowCheckbox).value, isFalse);
+
+    await tester.tap(firstRowCheckbox);
+    await tester.pump();
+    expect(tester.widget<Checkbox>(selectAllCheckbox).value, isNull);
+    expect(tester.widget<Checkbox>(firstRowCheckbox).value, isTrue);
+    expect(tester.widget<Checkbox>(secondRowCheckbox).value, isFalse);
+
+    await tester.tap(selectAllCheckbox);
+    await tester.pump();
+    expect(tester.widget<Checkbox>(selectAllCheckbox).value, isTrue);
+    expect(tester.widget<Checkbox>(firstRowCheckbox).value, isTrue);
+    expect(tester.widget<Checkbox>(secondRowCheckbox).value, isTrue);
+
+    await tester.tap(selectAllCheckbox);
+    await tester.pump();
+    expect(tester.widget<Checkbox>(selectAllCheckbox).value, isFalse);
+    expect(tester.widget<Checkbox>(firstRowCheckbox).value, isFalse);
+    expect(tester.widget<Checkbox>(secondRowCheckbox).value, isFalse);
+
+    final idColumn = find.byKey(const ValueKey('browse-column-id'));
+    final firstIdCell = find.byKey(const ValueKey('browse-grid-cell-0-id'));
+    final initialIdWidth = tester.getSize(idColumn).width;
+    final resizeHandle = find.byKey(const ValueKey('browse-column-resize-id'));
+    await tester.drag(resizeHandle, const Offset(60, 0));
+    await tester.pumpAndSettle();
+
+    final resizedIdWidth = tester.getSize(idColumn).width;
+    expect(resizedIdWidth, closeTo(initialIdWidth + 60, 1));
+    expect(tester.getSize(firstIdCell).width, resizedIdWidth);
+
+    final dragHandle = find.byKey(const ValueKey('browse-column-drag-id'));
+    final dragGesture = await tester.startGesture(tester.getCenter(dragHandle));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var step = 0; step < 6; step++) {
+      await dragGesture.moveBy(const Offset(50, 0));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await dragGesture.up();
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.text('Name (name)')).dx,
+      lessThan(tester.getTopLeft(find.text('ID (id)')).dx),
+    );
+    expect(
+      tester.getTopLeft(find.text('Alice')).dx,
+      lessThan(tester.getTopLeft(find.text('11')).dx),
+    );
+
+    await tester.tap(find.text('ID (id)'));
+    await tester.pumpAndSettle();
+
+    expect(requests, hasLength(2));
+    expect(requests.last.orderBy, hasLength(1));
+    expect(requests.last.orderBy.single.columnName, 'id');
+    expect(requests.last.orderBy.single.asc, isTrue);
+    expect(tester.getSize(idColumn).width, resizedIdWidth);
+    expect(
+      tester.getTopLeft(find.text('Name (name)')).dx,
+      lessThan(tester.getTopLeft(find.text('ID (id)')).dx),
+    );
+
+    await tester.enterText(find.byType(TextField), '1');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+
+    expect(requests.last.start, $fixnum.Int64.ZERO);
+    expect(requests.last.limit, $fixnum.Int64.ONE);
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('Bob'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.chevron_right));
+    await tester.pumpAndSettle();
+
+    expect(requests.last.start, $fixnum.Int64.ONE);
+    expect(requests.last.limit, $fixnum.Int64.ONE);
+    expect(find.text('Page 2'), findsOneWidget);
+    expect(find.text('Bob'), findsOneWidget);
+
+    await tester.tap(find.text('Columns'));
+    await tester.pumpAndSettle();
+
+    final nameCheckbox = find.byKey(
+      const ValueKey('view-column-checkbox-name'),
+    );
+    final idCheckbox = find.byKey(const ValueKey('view-column-checkbox-id'));
+    expect(find.text('ID'), findsOneWidget);
+    expect(find.text('Name'), findsOneWidget);
+    expect(find.text('姓名'), findsOneWidget);
+    expect(tester.widget<CheckboxListTile>(idCheckbox).value, isTrue);
+    expect(tester.widget<CheckboxListTile>(idCheckbox).enabled, isFalse);
+    expect(tester.widget<CheckboxListTile>(idCheckbox).onChanged, isNull);
+    expect(tester.widget<CheckboxListTile>(nameCheckbox).value, isTrue);
+
+    await tester.tap(idCheckbox);
+    await tester.pump();
+    expect(tester.widget<CheckboxListTile>(idCheckbox).value, isTrue);
+
+    await tester.tap(nameCheckbox);
+    await tester.pump();
+    expect(tester.widget<CheckboxListTile>(nameCheckbox).value, isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('apply-view-columns')));
+    await tester.pumpAndSettle();
+
+    expect(
+      requests.last.columns,
+      orderedEquals([
+        'id',
+        'birthday',
+        'created_at',
+        'profile_json',
+        'profile_yaml',
+      ]),
+    );
+    expect(requests.last.start, $fixnum.Int64.ZERO);
+    expect(find.text('Name (name)'), findsNothing);
+    expect(find.text('Alice'), findsNothing);
+    expect(tester.widget<CheckboxListTile>(nameCheckbox).value, isFalse);
+
+    await tester.tap(find.text('Columns'));
+    await tester.pumpAndSettle();
+
+    final requestCountBeforeDoubleClick = requests.length;
+    final firstRow = find.byKey(const ValueKey('browse-grid-row-0'));
+    await tester.tap(firstRow);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(firstRow);
+    await tester.pumpAndSettle();
+
+    expect(requests, hasLength(requestCountBeforeDoubleClick + 1));
+    expect(requests.last.columns, isEmpty);
+    expect(requests.last.start, $fixnum.Int64.ZERO);
+    expect(requests.last.limit, $fixnum.Int64.ONE);
+    expect(find.text('Modify row'), findsOneWidget);
+
+    final nameField = tester.widget<TextFormField>(
+      find.byKey(const ValueKey('modify-row-field-name')),
+    );
+    expect(nameField.controller!.text, 'Alice');
+
+    final dateFieldFinder = find.byKey(
+      const ValueKey('modify-row-field-birthday'),
+    );
+    final dateField = tester.widget<TextFormField>(dateFieldFinder);
+    expect(dateField.controller!.text, '2026-07-03');
+    await tester.enterText(dateFieldFinder, '2027-08-09');
+    expect(dateField.controller!.text, '2027-08-09');
+
+    final datePicker = find.byKey(const ValueKey('modify-row-picker-birthday'));
+    await tester.ensureVisible(datePicker);
+    await tester.tap(datePicker);
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(dateField.controller!.text, '2027-08-09');
+
+    final dateTimeFieldFinder = find.byKey(
+      const ValueKey('modify-row-field-created_at'),
+    );
+    final dateTimeField = tester.widget<TextFormField>(dateTimeFieldFinder);
+    expect(dateTimeField.controller!.text, '2026-07-03 14:05:06');
+
+    final dateTimePicker = find.byKey(
+      const ValueKey('modify-row-picker-created_at'),
+    );
+    await tester.ensureVisible(dateTimePicker);
+    await tester.tap(dateTimePicker);
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TimePickerDialog), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(dateTimeField.controller!.text, '2026-07-03 14:05:06');
+
+    final jsonFieldFinder = find.byKey(
+      const ValueKey('modify-row-field-profile_json'),
+    );
+    final jsonField = tester.widget<TextFormField>(jsonFieldFinder);
+    final jsonTextField = tester.widget<TextField>(
+      find.descendant(of: jsonFieldFinder, matching: find.byType(TextField)),
+    );
+    expect(jsonField.controller!.text, '{"name":"Alice"}');
+    expect(jsonTextField.expands, isTrue);
+    expect(jsonTextField.maxLines, isNull);
+    expect(tester.getSize(jsonFieldFinder).height, 180);
+
+    final yamlFieldFinder = find.byKey(
+      const ValueKey('modify-row-field-profile_yaml'),
+    );
+    final yamlField = tester.widget<TextFormField>(yamlFieldFinder);
+    final yamlTextField = tester.widget<TextField>(
+      find.descendant(of: yamlFieldFinder, matching: find.byType(TextField)),
+    );
+    expect(yamlField.controller!.text, 'name: Alice');
+    expect(yamlTextField.expands, isTrue);
+    expect(yamlTextField.maxLines, isNull);
+    expect(tester.getSize(yamlFieldFinder).height, 180);
+  });
+}

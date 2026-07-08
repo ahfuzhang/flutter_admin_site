@@ -15,8 +15,8 @@ class MenuSidebar extends StatefulWidget {
 
   final AppSession session;
 
-  // Called when a leaf node is tapped with its string menu_id and link value.
-  final void Function(String id, String link) onSelected;
+  // Called when a leaf node is tapped, with the full menu node (id, name, link, target).
+  final void Function(MenuTreeNode node) onSelected;
 
   @override
   State<MenuSidebar> createState() => _MenuSidebarState();
@@ -115,9 +115,9 @@ class _MenuSidebarState extends State<MenuSidebar> {
             .map((node) => _MenuTreeNode(
                   node: node,
                   selectedId: _selectedId,
-                  onSelected: (id, link) {
-                    setState(() => _selectedId = id);
-                    widget.onSelected(id, link);
+                  onSelected: (selected) {
+                    setState(() => _selectedId = selected.menuId.toString());
+                    widget.onSelected(selected);
                   },
                   depth: 0,
                 ))
@@ -137,7 +137,7 @@ class _MenuTreeNode extends StatefulWidget {
 
   final MenuTreeNode node;
   final String? selectedId;
-  final void Function(String id, String link) onSelected;
+  final void Function(MenuTreeNode node) onSelected;
   final int depth;
 
   @override
@@ -214,8 +214,7 @@ class _MenuTreeNodeState extends State<_MenuTreeNode>
           onEnter: (_) => setState(() => _isHovered = true),
           onExit: (_) => setState(() => _isHovered = false),
           child: GestureDetector(
-            onTap:
-                isLeaf ? () => widget.onSelected(nodeId, widget.node.link) : _toggle,
+            onTap: isLeaf ? () => widget.onSelected(widget.node) : _toggle,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
               padding: EdgeInsets.only(

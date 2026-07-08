@@ -41,3 +41,4 @@ clean:
 install:
 	mysql -h 127.0.0.1 -P 3306 -uroot -proot123 < flutter_admin.sql
 	
+# mysql -h 127.0.0.1 -P 3306 -uroot -proot123 -D flutter_admin 	

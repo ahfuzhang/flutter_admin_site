@@ -81,6 +81,7 @@ public class APICounters : QiWa.Metrics.IMetricFormatter
     }
 }
 
+// todo: 支持多个 service
 public class {{.ServiceName}}Counters : QiWa.Metrics.IMetricFormatter
 {
 {{$root := .}}
