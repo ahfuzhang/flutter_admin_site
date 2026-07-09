@@ -310,13 +310,7 @@ const QueryTableMetaRequest$json = {
   '1': 'QueryTableMetaRequest',
   '2': [
     {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
-    {
-      '1': 'data_source_view_id',
-      '3': 2,
-      '4': 1,
-      '5': 4,
-      '10': 'dataSourceViewId'
-    },
+    {'1': 'data_source_id', '3': 2, '4': 1, '5': 4, '10': 'dataSourceId'},
     {'1': 'table_name', '3': 3, '4': 1, '5': 9, '10': 'tableName'},
   ],
 };
@@ -324,8 +318,8 @@ const QueryTableMetaRequest$json = {
 /// Descriptor for `QueryTableMetaRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List queryTableMetaRequestDescriptor = $convert.base64Decode(
     'ChVRdWVyeVRhYmxlTWV0YVJlcXVlc3QSHQoKc2Vzc2lvbl9pZBgBIAEoCVIJc2Vzc2lvbklkEi'
-    '0KE2RhdGFfc291cmNlX3ZpZXdfaWQYAiABKARSEGRhdGFTb3VyY2VWaWV3SWQSHQoKdGFibGVf'
-    'bmFtZRgDIAEoCVIJdGFibGVOYW1l');
+    'QKDmRhdGFfc291cmNlX2lkGAIgASgEUgxkYXRhU291cmNlSWQSHQoKdGFibGVfbmFtZRgDIAEo'
+    'CVIJdGFibGVOYW1l');
 
 @$core.Deprecated('Use queryTableMetaResponseDescriptor instead')
 const QueryTableMetaResponse$json = {
@@ -465,6 +459,7 @@ const QueryViewResponse$json = {
       '6': '.csharp_backend.View',
       '10': 'defines'
     },
+    {'1': 'total_count', '3': 5, '4': 1, '5': 4, '10': 'totalCount'},
   ],
   '3': [QueryViewResponse_DataEntry$json],
 };
@@ -491,8 +486,9 @@ final $typed_data.Uint8List queryViewResponseDescriptor = $convert.base64Decode(
     'ChFRdWVyeVZpZXdSZXNwb25zZRISCgRjb2RlGAEgASgFUgRjb2RlEhgKB21lc3NhZ2UYAiABKA'
     'lSB21lc3NhZ2USPwoEZGF0YRgDIAMoCzIrLmNzaGFycF9iYWNrZW5kLlF1ZXJ5Vmlld1Jlc3Bv'
     'bnNlLkRhdGFFbnRyeVIEZGF0YRIuCgdkZWZpbmVzGAQgASgLMhQuY3NoYXJwX2JhY2tlbmQuVm'
-    'lld1IHZGVmaW5lcxpYCglEYXRhRW50cnkSEAoDa2V5GAEgASgJUgNrZXkSNQoFdmFsdWUYAiAB'
-    'KAsyHy5jc2hhcnBfYmFja2VuZC5TdG9yZUJ5RGF0YVR5cGVSBXZhbHVlOgI4AQ==');
+    'lld1IHZGVmaW5lcxIfCgt0b3RhbF9jb3VudBgFIAEoBFIKdG90YWxDb3VudBpYCglEYXRhRW50'
+    'cnkSEAoDa2V5GAEgASgJUgNrZXkSNQoFdmFsdWUYAiABKAsyHy5jc2hhcnBfYmFja2VuZC5TdG'
+    '9yZUJ5RGF0YVR5cGVSBXZhbHVlOgI4AQ==');
 
 const $core.Map<$core.String, $core.dynamic> DataSourceViewServiceBase$json = {
   '1': 'DataSourceViewService',

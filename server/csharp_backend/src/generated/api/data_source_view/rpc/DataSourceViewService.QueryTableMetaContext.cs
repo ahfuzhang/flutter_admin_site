@@ -27,22 +27,24 @@ class QueryTableMetaContext : ContextBase, QiWa.Common.IResettable, QiWa.Kestrel
 
     public async ValueTask<Error> RunAsync()
     {
-        ulong dataSourceViewId = Request.DataSourceViewId;  // ref var 不能跨越 async 方法中的 await 边界使用，这里先拷贝出需要的值。
+        ulong dataSourceId = Request.DataSourceId;  // ref var 不能跨越 async 方法中的 await 边界使用，这里先拷贝出需要的值。
         string tableName = Request.TableName;
-        // todo: 鉴权功能没做
-        if (dataSourceViewId == 0 || string.IsNullOrEmpty(tableName))
+        ref readonly var req = ref Request;
+        // 鉴权：检查 session 是否存在且未过期（不要求管理员）
+        (bool sessionOk, User? _user) = OnlineUsers.GetValidUser(req.SessionId);
+        if (!sessionOk)
         {
-            Response.Code = 1;
-            Response.Message = "data_source_view_id and table_name are required";
+            Response.Code = 3;
+            Response.Message = "permission denied: invalid or expired session";
+            L!.Warn(
+                Field.String("error_message"u8, "AddDataSourceView denied: invalid or expired session")
+            );
             return default;
         }
-
-        // step 0: 根据 data_source_view_id 从 data_source_views 表找到对应的 data_source_id
-        var (dataSourceId, viewErr) = await LoadDataSourceIdAsync(dataSourceViewId);
-        if (viewErr.Err())
+        if (dataSourceId == 0 || string.IsNullOrEmpty(tableName))
         {
-            Response.Code = 2;
-            Response.Message = viewErr.Message;
+            Response.Code = 1;
+            Response.Message = "data_source_id and table_name are required";
             return default;
         }
 
@@ -225,41 +227,6 @@ class QueryTableMetaContext : ContextBase, QiWa.Common.IResettable, QiWa.Kestrel
         Response.Code = 0;
         Response.Message = $"read {columns.Count} columns of table {tableName}";
         return default;
-    }
-
-    // step 0: 根据 data_source_view_id 从 data_source_views 表读出 data_source_id
-    private static async ValueTask<(ulong dataSourceId, Error err)> LoadDataSourceIdAsync(ulong dataSourceViewId)
-    {
-        ulong dataSourceId = 0;
-        bool found = false;
-
-        (Connection? db, Error err) = await DbPool.Pool!.GetAsync();
-        if (err.Err())
-        {
-            return (0, err);
-        }
-        using (db)
-        {
-            var (_, err1) = await db!.ExecuteReaderAsync(
-                sql: "select data_source_id from data_source_views where view_id=@view_id limit 1",
-                parameters: [new SqlParam { Name = "@view_id", DataType = MySqlDbType.UInt64, Value = dataSourceViewId }],
-                eachRowFunc: (reader) =>
-                {
-                    dataSourceId = reader.GetUInt64(0);
-                    found = true;
-                    return default;
-                }
-            );
-            if (err1.Err())
-            {
-                return (0, err1);
-            }
-        }
-        if (!found)
-        {
-            return (0, Error.WithLoc(1, $"data_source_view not found, data_source_view_id={dataSourceViewId}"));
-        }
-        return (dataSourceId, default);
     }
 
     // step 5: 对列的数据类型进行映射

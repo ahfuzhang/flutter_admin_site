@@ -40,6 +40,11 @@
     <Compile Remove="./src/global/bin/**" />
   </ItemGroup> -->
   <ItemGroup>
+    <Compile Remove="src/**/obj/**;src/**/bin/**" />
+    <Content Remove="src/**/obj/**;src/**/bin/**" />
+    <None Remove="src/**/obj/**;src/**/bin/**" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="/Users/ahfu/code/github.com/ahfuzhang/QiWa.framework/QiWa.framework.csproj" />
   </ItemGroup>
 </Project>

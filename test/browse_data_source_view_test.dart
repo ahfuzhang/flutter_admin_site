@@ -99,6 +99,7 @@ void main() {
           ? allData.keys.toSet()
           : query.columns.toSet();
       final response = dsv.QueryViewResponse(
+        totalCount: $fixnum.Int64(names.length),
         data: allData.entries.where(
           (entry) => selectedNames.contains(entry.key),
         ),
@@ -153,7 +154,7 @@ void main() {
         home: Scaffold(
           body: SizedBox(
             width: 700,
-            height: 500,
+            height: 600,
             child: BrowseDataSourceViewPage(
               session: session,
               viewId: $fixnum.Int64(42),
@@ -254,7 +255,7 @@ void main() {
       lessThan(tester.getTopLeft(find.text('ID (id)')).dx),
     );
 
-    await tester.enterText(find.byType(TextField), '1');
+    await tester.enterText(find.byKey(const ValueKey('page-size-field')), '1');
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
 
@@ -268,8 +269,33 @@ void main() {
 
     expect(requests.last.start, $fixnum.Int64.ONE);
     expect(requests.last.limit, $fixnum.Int64.ONE);
-    expect(find.text('Page 2'), findsOneWidget);
+    final pageJumpField = find.byKey(const ValueKey('page-jump-field'));
+    expect(tester.widget<TextField>(pageJumpField).controller?.text, '2');
+    expect(find.text('/ 2'), findsOneWidget);
     expect(find.text('Bob'), findsOneWidget);
+
+    await tester.enterText(pageJumpField, '1');
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pumpAndSettle();
+
+    expect(requests.last.start, $fixnum.Int64.ZERO);
+    expect(requests.last.limit, $fixnum.Int64.ONE);
+    expect(tester.widget<TextField>(pageJumpField).controller?.text, '1');
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('Bob'), findsNothing);
+
+    await tester.enterText(pageJumpField, '99');
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pumpAndSettle();
+
+    expect(requests.last.start, $fixnum.Int64.ONE);
+    expect(tester.widget<TextField>(pageJumpField).controller?.text, '2');
+    expect(find.text('Bob'), findsOneWidget);
+
+    await tester.enterText(pageJumpField, '1');
+    await tester.testTextInput.receiveAction(TextInputAction.go);
+    await tester.pumpAndSettle();
+    expect(find.text('Alice'), findsOneWidget);
 
     await tester.tap(find.text('Columns'));
     await tester.pumpAndSettle();
@@ -393,5 +419,154 @@ void main() {
     expect(yamlTextField.expands, isTrue);
     expect(yamlTextField.maxLines, isNull);
     expect(tester.getSize(yamlFieldFinder).height, 180);
+  });
+
+  testWidgets('adds, applies, and removes filters', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1600);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+
+    final requests = <dsv.QueryViewRequest>[];
+    final client = MockClient((request) async {
+      requests.add(dsv.QueryViewRequest.fromBuffer(request.bodyBytes));
+      final response = dsv.QueryViewResponse(
+        data: {
+          'id': dsv.StoreByDataType(uint64Values: [$fixnum.Int64(11)]),
+          'name': dsv.StoreByDataType(stringValues: const ['Alice']),
+        }.entries,
+        defines: dsv.View(
+          table: 'users',
+          columns: [
+            dsv.Column(
+              name: 'id',
+              englishName: 'ID',
+              columnType: dsv.ColumnType.COLUMN_TYPE_UINT64,
+              bitFlags: $fixnum.Int64(
+                dsv.ColumnBitFlag.COLUMN_BIT_FLAG_PRIMARY_KEY.value,
+              ),
+            ),
+            dsv.Column(
+              name: 'name',
+              englishName: 'Name',
+              cnName: '姓名',
+              columnType: dsv.ColumnType.COLUMN_TYPE_STRING,
+            ),
+          ],
+        ),
+      );
+      return http.Response.bytes(
+        response.writeToBuffer(),
+        200,
+        headers: const {'content-type': 'application/protobuf'},
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 700,
+            height: 700,
+            child: BrowseDataSourceViewPage(
+              session: session,
+              viewId: $fixnum.Int64(42),
+              client: client,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(requests, hasLength(1));
+
+    await tester.tap(find.text('Filters'));
+    await tester.pumpAndSettle();
+
+    // String column: column label follows english_name(cn_name).
+    await tester.tap(find.byKey(const ValueKey('filter-column-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Name(姓名)').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('filter-operator-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('LIKE').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('filter-value-field')),
+      'Ali',
+    );
+    await tester.tap(find.byKey(const ValueKey('add-filter')));
+    await tester.pumpAndSettle();
+    expect(find.text('name LIKE Ali'), findsOneWidget);
+
+    // Numeric column with IN: values entered on multiple lines.
+    await tester.tap(find.byKey(const ValueKey('filter-column-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ID').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('filter-operator-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('IN').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('filter-value-field')),
+      '11,\n12',
+    );
+    await tester.tap(find.byKey(const ValueKey('add-filter')));
+    await tester.pumpAndSettle();
+    expect(find.text('id IN 11, 12'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('apply-filters')));
+    await tester.pumpAndSettle();
+    expect(requests, hasLength(2));
+    expect(requests.last.filters, [
+      dsv.Filter(
+        columnName: 'name',
+        op: dsv.Operator.OPERATOR_LIKE,
+        value: 'Ali',
+      ),
+      dsv.Filter(
+        columnName: 'id',
+        op: dsv.Operator.OPERATOR_IN,
+        values: const ['11', '12'],
+      ),
+    ]);
+
+    await tester.tap(find.byKey(const ValueKey('remove-filter-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('name LIKE Ali'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('apply-filters')));
+    await tester.pumpAndSettle();
+    expect(requests, hasLength(3));
+    expect(requests.last.filters, [
+      dsv.Filter(
+        columnName: 'id',
+        op: dsv.Operator.OPERATOR_IN,
+        values: const ['11', '12'],
+      ),
+    ]);
+
+    // IN filters with more than 10 values show a truncated summary.
+    await tester.tap(find.byKey(const ValueKey('filter-column-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ID').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('filter-operator-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('IN').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('filter-value-field')),
+      List.generate(12, (index) => '${index + 1}').join(','),
+    );
+    await tester.tap(find.byKey(const ValueKey('add-filter')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('id IN 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, … (12 values in total)'),
+      findsOneWidget,
+    );
   });
 }

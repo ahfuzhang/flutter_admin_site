@@ -37,11 +37,17 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
   late final http.Client _client;
   late final bool _ownsClient;
   final _pageSizeController = TextEditingController(text: '$_defaultPageSize');
+  final _pageJumpController = TextEditingController(text: '1');
   final _horizontalController = ScrollController();
   final _verticalController = ScrollController();
 
   List<dsv.Column> _columns = const [];
   List<dsv.Column> _availableColumns = const [];
+  final List<Filter> _filters = <Filter>[];
+  String? _filterDraftColumnName;
+  Operator? _filterDraftOp;
+  final _filterValueController = TextEditingController();
+  String? _filterError;
   List<List<String>> _rows = const [];
   List<String> _columnOrder = const [];
   List<String> _queryColumns = const [];
@@ -57,6 +63,7 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
   bool _loading = false;
   int _pageIndex = 0;
   int _pageSize = _defaultPageSize;
+  $fixnum.Int64 _totalCount = $fixnum.Int64.ZERO;
 
   @override
   void initState() {
@@ -77,6 +84,8 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
       _client.close();
     }
     _pageSizeController.dispose();
+    _pageJumpController.dispose();
+    _filterValueController.dispose();
     _horizontalController.dispose();
     _verticalController.dispose();
     super.dispose();
@@ -94,6 +103,7 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
         sessionId: widget.session.sessionId,
         viewId: widget.viewId,
         columns: _queryColumnsWithPrimaryKeys,
+        filters: _filters,
         start: $fixnum.Int64(requestedPage * _pageSize),
         limit: $fixnum.Int64(_pageSize),
         orderBy: _sortColumnName == null
@@ -121,8 +131,10 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
         _selectedRowIndexes = <int>{};
         _tableName = decoded.defines.table;
         _pageIndex = requestedPage;
+        _totalCount = decoded.totalCount;
         _columnSelectionError = null;
       });
+      _pageJumpController.text = '${requestedPage + 1}';
       if (_verticalController.hasClients) {
         _verticalController.jumpTo(0);
       }
@@ -478,6 +490,7 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
     final request = QueryViewRequest(
       sessionId: widget.session.sessionId,
       viewId: widget.viewId,
+      filters: _filters,
       start: $fixnum.Int64(_pageIndex * _pageSize + rowIndex),
       limit: $fixnum.Int64.ONE,
       orderBy: _sortColumnName == null
@@ -528,6 +541,8 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
           if (_loading) const LinearProgressIndicator(minHeight: 2),
           if (widget.viewId > $fixnum.Int64.ZERO) ...[
             _buildColumnsSection(theme),
+            const Divider(height: 1),
+            _buildFiltersSection(theme),
             const Divider(height: 1),
           ],
           Expanded(child: _buildContent()),
@@ -685,6 +700,446 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  dsv.Column? get _filterDraftColumn {
+    for (final column in _availableColumns) {
+      if (column.name == _filterDraftColumnName) return column;
+    }
+    return null;
+  }
+
+  String _filterColumnLabel(dsv.Column column) {
+    final englishName = column.englishName.trim().isEmpty
+        ? column.name
+        : column.englishName.trim();
+    final cnName = column.cnName.trim();
+    if (cnName.isNotEmpty && cnName != englishName) {
+      return '$englishName($cnName)';
+    }
+    return englishName;
+  }
+
+  String _operatorSymbol(Operator op) {
+    switch (op) {
+      case Operator.OPERATOR_EQUAL:
+        return '=';
+      case Operator.OPERATOR_NOT_EQUAL:
+        return '!=';
+      case Operator.OPERATOR_GREATER_THAN:
+        return '>';
+      case Operator.OPERATOR_LESS_THAN:
+        return '<';
+      case Operator.OPERATOR_GREATER_THAN_OR_EQUAL:
+        return '>=';
+      case Operator.OPERATOR_LESS_THAN_OR_EQUAL:
+        return '<=';
+      case Operator.OPERATOR_LIKE:
+        return 'LIKE';
+      case Operator.OPERATOR_NOT_LIKE:
+        return 'NOT LIKE';
+      case Operator.OPERATOR_IN:
+        return 'IN';
+      case Operator.OPERATOR_NOT_IN:
+        return 'NOT IN';
+      case Operator.OPERATOR_UNSPECIFIED:
+        return '?';
+    }
+    return '?';
+  }
+
+  bool _isMultiValueOperator(Operator op) {
+    return op == Operator.OPERATOR_IN || op == Operator.OPERATOR_NOT_IN;
+  }
+
+  bool _isNumericColumn(dsv.Column column) {
+    switch (column.columnType) {
+      case ColumnType.COLUMN_TYPE_INT64:
+      case ColumnType.COLUMN_TYPE_UINT64:
+      case ColumnType.COLUMN_TYPE_FLOAT64:
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  bool _isTemporalColumn(dsv.Column column) {
+    return column.columnType == ColumnType.COLUMN_TYPE_DATE ||
+        column.columnType == ColumnType.COLUMN_TYPE_DATETIME;
+  }
+
+  List<Operator> _operatorsForColumn(dsv.Column column) {
+    if (_isNumericColumn(column) || _isTemporalColumn(column)) {
+      return const [
+        Operator.OPERATOR_EQUAL,
+        Operator.OPERATOR_NOT_EQUAL,
+        Operator.OPERATOR_GREATER_THAN,
+        Operator.OPERATOR_GREATER_THAN_OR_EQUAL,
+        Operator.OPERATOR_LESS_THAN,
+        Operator.OPERATOR_LESS_THAN_OR_EQUAL,
+        Operator.OPERATOR_IN,
+        Operator.OPERATOR_NOT_IN,
+      ];
+    }
+    if (column.columnType == ColumnType.COLUMN_TYPE_BOOL) {
+      return const [Operator.OPERATOR_EQUAL, Operator.OPERATOR_NOT_EQUAL];
+    }
+    return const [
+      Operator.OPERATOR_EQUAL,
+      Operator.OPERATOR_NOT_EQUAL,
+      Operator.OPERATOR_LIKE,
+      Operator.OPERATOR_NOT_LIKE,
+      Operator.OPERATOR_IN,
+      Operator.OPERATOR_NOT_IN,
+    ];
+  }
+
+  static const int _maxDisplayedFilterValues = 10;
+
+  String _filterDisplayText(Filter filter) {
+    final String value;
+    if (!_isMultiValueOperator(filter.op)) {
+      value = filter.value;
+    } else if (filter.values.length > _maxDisplayedFilterValues) {
+      value =
+          '${filter.values.take(_maxDisplayedFilterValues).join(', ')}, '
+          '… (${filter.values.length} values in total)';
+    } else {
+      value = filter.values.join(', ');
+    }
+    return '${filter.columnName} ${_operatorSymbol(filter.op)} $value';
+  }
+
+  String? _validateFilterValue(dsv.Column column, String value) {
+    switch (column.columnType) {
+      case ColumnType.COLUMN_TYPE_INT64:
+      case ColumnType.COLUMN_TYPE_UINT64:
+        return int.tryParse(value) == null
+            ? '"$value" must be an integer'
+            : null;
+      case ColumnType.COLUMN_TYPE_FLOAT64:
+        return double.tryParse(value) == null
+            ? '"$value" must be a number'
+            : null;
+      default:
+        return null;
+    }
+  }
+
+  void _addFilter() {
+    final column = _filterDraftColumn;
+    final op = _filterDraftOp;
+    if (column == null || op == null) return;
+
+    final text = _filterValueController.text.trim();
+    if (text.isEmpty) {
+      setState(() => _filterError = 'Filter value is required');
+      return;
+    }
+
+    final filter = Filter(columnName: column.name, op: op);
+    if (_isMultiValueOperator(op)) {
+      final values = text
+          .split(RegExp(r'[,\r\n]+'))
+          .map((value) => value.trim())
+          .where((value) => value.isNotEmpty)
+          .toList();
+      if (values.isEmpty) {
+        setState(() => _filterError = 'Filter value is required');
+        return;
+      }
+      for (final value in values) {
+        final error = _validateFilterValue(column, value);
+        if (error != null) {
+          setState(() => _filterError = error);
+          return;
+        }
+      }
+      filter.values.addAll(values);
+    } else {
+      final error = _validateFilterValue(column, text);
+      if (error != null) {
+        setState(() => _filterError = error);
+        return;
+      }
+      filter.value = text;
+    }
+
+    setState(() {
+      _filters.add(filter);
+      _filterDraftColumnName = null;
+      _filterDraftOp = null;
+      _filterValueController.clear();
+      _filterError = null;
+    });
+  }
+
+  void _removeFilter(int index) {
+    setState(() {
+      _filters.removeAt(index);
+      _filterError = null;
+    });
+  }
+
+  void _applyFilters() {
+    setState(() => _filterError = null);
+    _fetchPage(pageIndex: 0);
+  }
+
+  Future<void> _pickFilterTemporalValue(dsv.Column column) async {
+    final includeTime = column.columnType == ColumnType.COLUMN_TYPE_DATETIME;
+    final parsedValue = DateTime.tryParse(_filterValueController.text.trim());
+    final initialValue = parsedValue ?? DateTime.now();
+    final selectedDate = await showDatePicker(
+      context: context,
+      initialDate: initialValue,
+      firstDate: DateTime(1),
+      lastDate: DateTime(9999, 12, 31),
+    );
+    if (selectedDate == null || !mounted) return;
+
+    final date =
+        '${selectedDate.year.toString().padLeft(4, '0')}-'
+        '${selectedDate.month.toString().padLeft(2, '0')}-'
+        '${selectedDate.day.toString().padLeft(2, '0')}';
+    if (!includeTime) {
+      _filterValueController.text = date;
+      return;
+    }
+
+    final selectedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initialValue),
+    );
+    if (selectedTime == null || !mounted) return;
+    _filterValueController.text =
+        '$date '
+        '${selectedTime.hour.toString().padLeft(2, '0')}:'
+        '${selectedTime.minute.toString().padLeft(2, '0')}:00';
+  }
+
+  Widget _buildFiltersSection(ThemeData theme) {
+    final draftColumn = _filterDraftColumn;
+    final draftOperators = draftColumn == null
+        ? const <Operator>[]
+        : _operatorsForColumn(draftColumn);
+    final draftOp =
+        _filterDraftOp != null && draftOperators.contains(_filterDraftOp)
+        ? _filterDraftOp
+        : null;
+    return Material(
+      color: theme.colorScheme.surface,
+      child: ExpansionTile(
+        maintainState: true,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        title: const Text(
+          'Filters',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          '${_filters.length} filter${_filters.length == 1 ? '' : 's'}',
+          style: theme.textTheme.bodySmall,
+        ),
+        children: [
+          if (_filters.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var index = 0; index < _filters.length; index++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Chip(
+                        backgroundColor: theme.colorScheme.secondaryContainer,
+                        side: BorderSide.none,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        label: Text(
+                          _filterDisplayText(_filters[index]),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontFamily: 'monospace',
+                            color: theme.colorScheme.onSecondaryContainer,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        deleteIcon: Icon(
+                          Icons.cancel,
+                          key: ValueKey('remove-filter-$index'),
+                          size: 18,
+                        ),
+                        deleteIconColor: theme.colorScheme.onSecondaryContainer,
+                        deleteButtonTooltipMessage: 'Remove filter',
+                        onDeleted: _loading ? null : () => _removeFilter(index),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 260,
+                  child: DropdownButtonFormField<String>(
+                    key: const ValueKey('filter-column-dropdown'),
+                    initialValue: _filterDraftColumnName,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Choose column',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      for (final column in _availableColumns)
+                        DropdownMenuItem(
+                          value: column.name,
+                          child: Text(
+                            _filterColumnLabel(column),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: _loading
+                        ? null
+                        : (name) => setState(() {
+                            _filterDraftColumnName = name;
+                            _filterDraftOp = null;
+                            _filterValueController.clear();
+                            _filterError = null;
+                          }),
+                  ),
+                ),
+                if (draftColumn != null)
+                  SizedBox(
+                    width: 170,
+                    child: DropdownButtonFormField<Operator>(
+                      key: const ValueKey('filter-operator-dropdown'),
+                      initialValue: draftOp,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Operator',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        for (final op in draftOperators)
+                          DropdownMenuItem(
+                            value: op,
+                            child: Text(_operatorSymbol(op)),
+                          ),
+                      ],
+                      onChanged: _loading
+                          ? null
+                          : (op) => setState(() {
+                              _filterDraftOp = op;
+                              _filterError = null;
+                            }),
+                    ),
+                  ),
+                if (draftColumn != null && draftOp != null)
+                  _buildFilterValueField(draftColumn, draftOp),
+                if (draftColumn != null && draftOp != null)
+                  OutlinedButton.icon(
+                    key: const ValueKey('add-filter'),
+                    onPressed: _loading ? null : _addFilter,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Add'),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _filterError == null
+                    ? const SizedBox.shrink()
+                    : Text(
+                        _filterError!,
+                        style: TextStyle(
+                          color: theme.colorScheme.error,
+                          fontSize: 12,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                key: const ValueKey('apply-filters'),
+                onPressed: _loading ? null : _applyFilters,
+                child: const Text('Apply'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterValueField(dsv.Column column, Operator op) {
+    if (_isMultiValueOperator(op)) {
+      return SizedBox(
+        width: 320,
+        child: TextField(
+          key: const ValueKey('filter-value-field'),
+          controller: _filterValueController,
+          minLines: 2,
+          maxLines: 4,
+          keyboardType: TextInputType.multiline,
+          decoration: const InputDecoration(
+            labelText: 'Filter values',
+            hintText: 'Separate values with commas or new lines',
+            isDense: true,
+            border: OutlineInputBorder(),
+          ),
+        ),
+      );
+    }
+    if (_isTemporalColumn(column)) {
+      final isDate = column.columnType == ColumnType.COLUMN_TYPE_DATE;
+      return SizedBox(
+        width: 260,
+        child: TextField(
+          key: const ValueKey('filter-value-field'),
+          controller: _filterValueController,
+          keyboardType: TextInputType.datetime,
+          decoration: InputDecoration(
+            labelText: 'Filter value',
+            hintText: isDate ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:MI:SS',
+            isDense: true,
+            border: const OutlineInputBorder(),
+            suffixIcon: IconButton(
+              key: const ValueKey('filter-value-picker'),
+              tooltip: isDate ? 'Choose date' : 'Choose date and time',
+              onPressed: () => _pickFilterTemporalValue(column),
+              icon: Icon(isDate ? Icons.calendar_today : Icons.calendar_month),
+            ),
+          ),
+        ),
+      );
+    }
+    return SizedBox(
+      width: 220,
+      child: TextField(
+        key: const ValueKey('filter-value-field'),
+        controller: _filterValueController,
+        keyboardType: _isNumericColumn(column)
+            ? const TextInputType.numberWithOptions(signed: true, decimal: true)
+            : TextInputType.text,
+        onSubmitted: (_) => _addFilter(),
+        decoration: const InputDecoration(
+          labelText: 'Filter value',
+          isDense: true,
+          border: OutlineInputBorder(),
+        ),
       ),
     );
   }
@@ -998,6 +1453,29 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
     );
   }
 
+  int get _totalPages {
+    final total = _totalCount.toInt();
+    if (total <= 0) return 1;
+    return (total + _pageSize - 1) ~/ _pageSize;
+  }
+
+  void _jumpToPage() {
+    final parsed = int.tryParse(_pageJumpController.text.trim());
+    if (parsed == null || parsed < 1) {
+      _pageJumpController.text = '${_pageIndex + 1}';
+      return;
+    }
+    var target = parsed - 1;
+    if (_totalCount > $fixnum.Int64.ZERO) {
+      target = target.clamp(0, _totalPages - 1);
+    }
+    if (target == _pageIndex) {
+      _pageJumpController.text = '${_pageIndex + 1}';
+      return;
+    }
+    _fetchPage(pageIndex: target);
+  }
+
   Widget _buildPagination(ThemeData theme) {
     final hasValidViewId = widget.viewId > $fixnum.Int64.ZERO;
     final canGoBack = !_loading && _errorMessage == null && _pageIndex > 0;
@@ -1006,6 +1484,7 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
         _errorMessage == null &&
         _columns.isNotEmpty &&
         _rows.length == _pageSize;
+    final canJump = !_loading && _errorMessage == null && hasValidViewId;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -1016,24 +1495,47 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
         children: [
           IconButton(
             tooltip: 'Previous page',
+            visualDensity: VisualDensity.compact,
             onPressed: canGoBack
                 ? () => _fetchPage(pageIndex: _pageIndex - 1)
                 : null,
             icon: const Icon(Icons.chevron_left),
           ),
-          Text('Page ${_pageIndex + 1}'),
+          SizedBox(
+            width: 56,
+            child: TextField(
+              key: const ValueKey('page-jump-field'),
+              controller: _pageJumpController,
+              enabled: canJump,
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              textInputAction: TextInputAction.go,
+              onSubmitted: (_) => _jumpToPage(),
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 8,
+                ),
+                border: OutlineInputBorder(),
+                hintText: 'Page',
+              ),
+            ),
+          ),
+          Text('/ $_totalPages'),
           IconButton(
             tooltip: 'Next page',
+            visualDensity: VisualDensity.compact,
             onPressed: canGoForward
                 ? () => _fetchPage(pageIndex: _pageIndex + 1)
                 : null,
             icon: const Icon(Icons.chevron_right),
           ),
-          const SizedBox(width: 8),
           const Text('Page size'),
           SizedBox(
             width: 110,
             child: TextField(
+              key: const ValueKey('page-size-field'),
               controller: _pageSizeController,
               enabled: !_loading && hasValidViewId,
               keyboardType: TextInputType.number,
@@ -1051,7 +1553,9 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
             child: const Text('Apply'),
           ),
           Text(
-            '${_rows.length} row${_rows.length == 1 ? '' : 's'}',
+            '${_rows.length} row${_rows.length == 1 ? '' : 's'} '
+            '${_pageIndex * _pageSize}-${_pageIndex * _pageSize + _rows.length} '
+            '/ Total: $_totalCount',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

@@ -24,6 +24,18 @@ class LoadMenuTreeContext : ContextBase, QiWa.Common.IResettable, QiWa.KestrelWr
 
     public async ValueTask<Error> RunAsync()
     {
+        ref readonly var req = ref Request;
+        // 鉴权：检查 session 是否存在且未过期（不要求管理员）
+        (bool sessionOk, User? _user) = OnlineUsers.GetValidUser(req.SessionId);
+        if (!sessionOk)
+        {
+            Response.Code = 3;
+            Response.Message = "permission denied: invalid or expired session";
+            L!.Warn(
+                Field.String("error_message"u8, "AddDataSourceView denied: invalid or expired session")
+            );
+            return default;
+        }
         (Connection? db, Error err) = await DbPool.Pool!.GetAsync();
         if (err.Err())
         {

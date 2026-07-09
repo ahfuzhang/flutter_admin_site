@@ -28,7 +28,17 @@ class AddDataSourceViewContext : ContextBase, QiWa.Common.IResettable, QiWa.Kest
     public async ValueTask<Error> RunAsync()
     {
         ref readonly var req = ref Request;
-        // todo: 鉴权功能没做
+        // 鉴权：检查 session 是否存在且未过期（不要求管理员）
+        (bool sessionOk, User? _user) = OnlineUsers.GetValidUser(req.SessionId);
+        if (!sessionOk)
+        {
+            Response.Code = 3;
+            Response.Message = "permission denied: invalid or expired session";
+            L!.Warn(
+                Field.String("error_message"u8, "AddDataSourceView denied: invalid or expired session")
+            );
+            return default;
+        }
         View defines = default;
         req.DataSourceView.Defines.Clone(ref defines);
         var buf = new RentedBuffer(1024);

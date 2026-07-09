@@ -28,6 +28,8 @@ public partial struct ReadonlyQueryViewResponse : IResettable, IDecoder
     public string Message;
     [JsonPropertyName("defines")]
     public ReadonlyView Defines;
+    [JsonPropertyName("total_count")]
+    public ulong TotalCount;
     [JsonPropertyName("code")]
     public int Code;
 
@@ -106,6 +108,15 @@ public partial struct ReadonlyQueryViewResponse : IResettable, IDecoder
                         var _subErrDefines = this.Defines.FromProtobuf(binary.Slice(_pos, (int)_mlenDefines));
                         if (_subErrDefines.Err()) return _subErrDefines;
                         _pos += (int)_mlenDefines;
+                    }
+                    break;
+                case QueryViewResponseTags.TagTotalCount: // TotalCount
+                    {
+                        // varint / enum
+                        if (!TryReadVarint(binary, _pos, out ulong _varvTotalCount, out int _varbTotalCount))
+                            return Error.WithLoc(1, "bad varint TotalCount");
+                        this.TotalCount = (ulong)_varvTotalCount;
+                        _pos += _varbTotalCount;
                     }
                     break;
                 case QueryViewResponseTags.TagCode: // Code
@@ -188,6 +199,8 @@ public partial struct ReadonlyQueryViewResponse : IResettable, IDecoder
                     var _jerrDefines = this.Defines.FromJSONReader(ref reader);
                     if (_jerrDefines.Err()) return _jerrDefines;
                 }
+            else if (_propSpan.SequenceEqual(QueryViewResponseTags.JsonKeyTotalCount))
+                    { if (!Utf8Parser.TryParse(reader.ValueSpan, out ulong _fulTotalCount, out _)) return Error.WithLoc(1, "bad TotalCount"); this.TotalCount = _fulTotalCount; }
             else if (_propSpan.SequenceEqual(QueryViewResponseTags.JsonKeyCode))
                     { if (!Utf8Parser.TryParse(reader.ValueSpan, out int _ivCode, out _)) return Error.WithLoc(1, "bad Code"); this.Code = (int)_ivCode; }
             else { reader.Skip(); }
@@ -213,6 +226,7 @@ public partial struct ReadonlyQueryViewResponse : IResettable, IDecoder
             }
         dst.Message = Message;
         Defines.Clone(ref dst.Defines);
+        dst.TotalCount = TotalCount;
         dst.Code = Code;
     }
 
@@ -223,6 +237,7 @@ public partial struct ReadonlyQueryViewResponse : IResettable, IDecoder
         Data?.Clear();
         Message = string.Empty;
         Defines.Reset();
+        TotalCount = 0;
         Code = 0;
     }
 }

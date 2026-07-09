@@ -26,8 +26,8 @@ public partial struct ReadonlyQueryTableMetaRequest : IResettable, IDecoder
     public string SessionId;
     [JsonPropertyName("table_name")]
     public string TableName;
-    [JsonPropertyName("data_source_view_id")]
-    public ulong DataSourceViewId;
+    [JsonPropertyName("data_source_id")]
+    public ulong DataSourceId;
 
     // ── FromProtobuf ─────────────────────────────────────────────────────────
 
@@ -63,13 +63,13 @@ public partial struct ReadonlyQueryTableMetaRequest : IResettable, IDecoder
                         _pos += (int)_slenTableName;
                     }
                     break;
-                case QueryTableMetaRequestTags.TagDataSourceViewId: // DataSourceViewId
+                case QueryTableMetaRequestTags.TagDataSourceId: // DataSourceId
                     {
                         // varint / enum
-                        if (!TryReadVarint(binary, _pos, out ulong _varvDataSourceViewId, out int _varbDataSourceViewId))
-                            return Error.WithLoc(1, "bad varint DataSourceViewId");
-                        this.DataSourceViewId = (ulong)_varvDataSourceViewId;
-                        _pos += _varbDataSourceViewId;
+                        if (!TryReadVarint(binary, _pos, out ulong _varvDataSourceId, out int _varbDataSourceId))
+                            return Error.WithLoc(1, "bad varint DataSourceId");
+                        this.DataSourceId = (ulong)_varvDataSourceId;
+                        _pos += _varbDataSourceId;
                     }
                     break;
                 default:
@@ -123,8 +123,8 @@ public partial struct ReadonlyQueryTableMetaRequest : IResettable, IDecoder
                     this.SessionId = reader.GetString() ?? string.Empty;
             else if (_propSpan.SequenceEqual(QueryTableMetaRequestTags.JsonKeyTableName))
                     this.TableName = reader.GetString() ?? string.Empty;
-            else if (_propSpan.SequenceEqual(QueryTableMetaRequestTags.JsonKeyDataSourceViewId))
-                    { if (!Utf8Parser.TryParse(reader.ValueSpan, out ulong _fulDataSourceViewId, out _)) return Error.WithLoc(1, "bad DataSourceViewId"); this.DataSourceViewId = _fulDataSourceViewId; }
+            else if (_propSpan.SequenceEqual(QueryTableMetaRequestTags.JsonKeyDataSourceId))
+                    { if (!Utf8Parser.TryParse(reader.ValueSpan, out ulong _fulDataSourceId, out _)) return Error.WithLoc(1, "bad DataSourceId"); this.DataSourceId = _fulDataSourceId; }
             else { reader.Skip(); }
         }
         return default;
@@ -136,7 +136,7 @@ public partial struct ReadonlyQueryTableMetaRequest : IResettable, IDecoder
     {
         dst.SessionId = SessionId;
         dst.TableName = TableName;
-        dst.DataSourceViewId = DataSourceViewId;
+        dst.DataSourceId = DataSourceId;
     }
 
     // ── Reset ─────────────────────────────────────────────────────────────────
@@ -145,7 +145,7 @@ public partial struct ReadonlyQueryTableMetaRequest : IResettable, IDecoder
     {
         SessionId = string.Empty;
         TableName = string.Empty;
-        DataSourceViewId = 0;
+        DataSourceId = 0;
     }
 }
 

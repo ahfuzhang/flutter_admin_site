@@ -22,10 +22,12 @@ internal struct QueryViewResponseTags
     internal const int TagData = 3;
     internal const int TagMessage = 2;
     internal const int TagDefines = 4;
+    internal const int TagTotalCount = 5;
     internal const int TagCode = 1;
     internal static ReadOnlySpan<byte> JsonKeyData => "data"u8;
     internal static ReadOnlySpan<byte> JsonKeyMessage => "message"u8;
     internal static ReadOnlySpan<byte> JsonKeyDefines => "defines"u8;
+    internal static ReadOnlySpan<byte> JsonKeyTotalCount => "total_count"u8;
     internal static ReadOnlySpan<byte> JsonKeyCode => "code"u8;
 }
 
@@ -41,6 +43,8 @@ public partial struct QueryViewResponse : IResettable, IEncoder
     public string Message;
     [JsonPropertyName("defines")]
     public View Defines;
+    [JsonPropertyName("total_count")]
+    public ulong TotalCount;
     [JsonPropertyName("code")]
     public int Code;
 
@@ -71,6 +75,10 @@ public partial struct QueryViewResponse : IResettable, IEncoder
             int _subSizeDefines = Defines.ProtobufSize();
             if (_subSizeDefines > 0)
                 _size += 1 /* TagSize(QueryViewResponseTags.TagDefines, LenDelim=2) */ + ((64 - BitOperations.LeadingZeroCount((ulong)(_subSizeDefines) | 1UL) + 6) / 7 + (_subSizeDefines));
+        }
+        if (TotalCount != 0)
+        {
+            _size += 1 /* TagSize(QueryViewResponseTags.TagTotalCount, Varint=0) */ + (64 - BitOperations.LeadingZeroCount((ulong)((ulong)TotalCount) | 1UL) + 6) / 7;
         }
         if (Code != 0)
         {
@@ -121,6 +129,11 @@ public partial struct QueryViewResponse : IResettable, IEncoder
                 Defines.ToProtobuf(ref buf);
             }
         }
+        if (TotalCount != 0)
+        {
+            WriteTag(ref buf, QueryViewResponseTags.TagTotalCount, WireTypeVarint);
+            WriteVarint(ref buf, (ulong)TotalCount);
+        }
         if (Code != 0)
         {
             WriteTag(ref buf, QueryViewResponseTags.TagCode, WireTypeVarint);
@@ -163,6 +176,13 @@ public partial struct QueryViewResponse : IResettable, IEncoder
             buf.Append((byte)'"'); buf.Append(QueryViewResponseTags.JsonKeyDefines); buf.Append("\":"u8);
             Defines.ToJSON(ref buf);
         }
+        if (TotalCount != 0)
+        {
+            if (!_first) buf.Append((byte)','); _first = false;
+            buf.Append((byte)'"'); buf.Append(QueryViewResponseTags.JsonKeyTotalCount); buf.Append("\":\""u8);
+            buf.Append(TotalCount);
+            buf.Append((byte)'"');
+        }
         if (Code != 0)
         {
             if (!_first) buf.Append((byte)','); _first = false;
@@ -179,6 +199,7 @@ public partial struct QueryViewResponse : IResettable, IEncoder
         Data?.Clear();
         Message = string.Empty;
         Defines.Reset();
+        TotalCount = 0;
         Code = 0;
     }
 }

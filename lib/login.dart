@@ -327,6 +327,7 @@ class _LoginPageState extends State<LoginPage> {
               siteUrl: _siteUrlController.text.trim(),
               sessionId: resp.session,
               userName: _userNameController.text.trim(),
+              salt: _salt,
             ),
           ),
         ),

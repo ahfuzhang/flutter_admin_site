@@ -16,6 +16,15 @@ generate_api_login:
 	  -dst.csharp_template.out_dir=../csharp_backend/src/generated/api/login/rpc/ \
 	  -no.csproj.file
 
+generate_api_login_s_client:
+	mkdir -p ../csharp_backend/src/generated/api/login/ && \
+	hulu generate \
+	  -src=login.proto \
+	  -csharp_out=../csharp_backend/src/generated/api/login/types/ \
+	  -src.csharp_template.dir=../templates/QiWa.client/ \
+	  -dst.csharp_template.out_dir=../csharp_backend/src/generated/api/login/client/ \
+	  -no.csproj.file
+
 generate_api_menu:
 	mkdir -p ../csharp_backend/src/generated/api/menu/ && \
 	hulu generate \
@@ -43,6 +52,15 @@ generate_api_data_source_view:
 	  -dst.csharp_template.out_dir=../csharp_backend/src/generated/api/data_source_view/rpc/ \
 	  -no.csproj.file
 
+generate_api_user:
+	mkdir -p ../csharp_backend/src/generated/api/user/ && \
+	hulu generate \
+	  -src=user.proto \
+	  -csharp_out=../csharp_backend/src/generated/api/user/types/ \
+	  -src.csharp_template.dir=../templates/QiWa.rpc/ \
+	  -dst.csharp_template.out_dir=../csharp_backend/src/generated/api/user/rpc/ \
+	  -no.csproj.file
+
 add_package_login:
 	cd ../csharp_backend/src/generated/api/login/ && \
 	dotnet add package QiWa.framework --version 0.5.0 && \
@@ -60,7 +78,8 @@ generate_dart:
 	buf generate . --path login.proto && \
 	buf generate . --path menu.proto && \
 	buf generate . --path data_source.proto && \
-	buf generate . --path data_source_view.proto
+	buf generate . --path data_source_view.proto && \
+	buf generate . --path user.proto
 
 
 all: generate generate_api generate_dart

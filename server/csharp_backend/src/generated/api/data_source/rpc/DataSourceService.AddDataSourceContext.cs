@@ -28,7 +28,17 @@ class AddDataSourceContext : ContextBase, QiWa.Common.IResettable, QiWa.KestrelW
     public async ValueTask<Error> RunAsync()
     {
         ref readonly var req = ref Request;
-        // todo: 鉴权功能没做
+        // 鉴权：只允许管理员添加数据源
+        (bool isAdmin, User? _adminUser) = OnlineUsers.GetAdminUser(req.SessionId);
+        if (!isAdmin)
+        {
+            Response.Code = 3;
+            Response.Message = "permission denied: admin only";
+            L!.Warn(
+                Field.String("error_message"u8, "AddDataSource denied: not admin session")
+            );
+            return default;
+        }
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
         CancellationToken ct = cts.Token;
         (Connection? db, Error err) = await DbPool.Pool!.GetAsync(ct);

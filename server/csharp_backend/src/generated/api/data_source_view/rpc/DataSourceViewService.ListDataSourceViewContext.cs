@@ -28,7 +28,18 @@ class ListDataSourceViewContext : ContextBase, QiWa.Common.IResettable, QiWa.Kes
     public async ValueTask<Error> RunAsync()
     {
         ulong dataSourceIdFilter = Request.DataSourceId;  // ref var 不能跨越 async 方法中的 await 边界使用，这里先拷贝出需要的值。
-        // todo: 鉴权功能没做
+        ref readonly var req = ref Request;
+        // 鉴权：检查 session 是否存在且未过期（不要求管理员）
+        (bool sessionOk, User? _user) = OnlineUsers.GetValidUser(req.SessionId);
+        if (!sessionOk)
+        {
+            Response.Code = 3;
+            Response.Message = "permission denied: invalid or expired session";
+            L!.Warn(
+                Field.String("error_message"u8, "AddDataSourceView denied: invalid or expired session")
+            );
+            return default;
+        }
         ref var rsp = ref Response;          // ref var 不能跨越 async 方法中的 await 边界使用。
         //
         if (rsp.DataSourceViews == null)
@@ -49,12 +60,12 @@ class ListDataSourceViewContext : ContextBase, QiWa.Common.IResettable, QiWa.Kes
             ? "select view_id,view_name,data_source_id,role_id,defines from data_source_views where data_source_id=@data_source_id limit 500"
             : "select view_id,view_name,data_source_id,role_id,defines from data_source_views limit 500";
         SqlParam[] parameters = dataSourceIdFilter != 0
-            ? [new SqlParam{Name="@data_source_id", DataType=MySqlDbType.UInt64, Value=dataSourceIdFilter}]
+            ? [new SqlParam { Name = "@data_source_id", DataType = MySqlDbType.UInt64, Value = dataSourceIdFilter }]
             : [];
         var (cnt, err1) = await db!.ExecuteReaderAsync(
             sql: sql,
             parameters: parameters,
-            eachRowFunc:(reader) =>
+            eachRowFunc: (reader) =>
             {
                 DataSourceView v = new DataSourceView
                 {

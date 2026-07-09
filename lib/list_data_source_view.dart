@@ -43,6 +43,10 @@ class _ListDataSourceViewPageState extends State<ListDataSourceViewPage> {
   final _bodyHorizCtrl = ScrollController();
   bool _syncingScroll = false;
 
+  int _pageIndex = 0;
+  static const int _pageSize = 50;
+  final _pageJumpCtrl = TextEditingController(text: '1');
+
   @override
   void initState() {
     super.initState();
@@ -55,6 +59,7 @@ class _ListDataSourceViewPageState extends State<ListDataSourceViewPage> {
   void dispose() {
     _headerHorizCtrl.dispose();
     _bodyHorizCtrl.dispose();
+    _pageJumpCtrl.dispose();
     super.dispose();
   }
 
@@ -94,8 +99,10 @@ class _ListDataSourceViewPageState extends State<ListDataSourceViewPage> {
         if (decoded.code == 0) {
           setState(() {
             _views = decoded.dataSourceViews.toList();
+            _pageIndex = 0;
             _applySorting();
           });
+          _pageJumpCtrl.text = '1';
         } else {
           setState(() {
             _errorMessage = decoded.message.isNotEmpty
@@ -173,8 +180,10 @@ class _ListDataSourceViewPageState extends State<ListDataSourceViewPage> {
         _sortColumnIndex = colIndex;
         _sortAscending = true;
       }
+      _pageIndex = 0;
       _applySorting();
     });
+    _pageJumpCtrl.text = '1';
   }
 
   void _applySorting() {
@@ -198,6 +207,24 @@ class _ListDataSourceViewPageState extends State<ListDataSourceViewPage> {
       }
       return _sortAscending ? cmp : -cmp;
     });
+  }
+
+  int get _totalPages =>
+      ((_sortedViews.length + _pageSize - 1) ~/ _pageSize).clamp(1, 1 << 30);
+
+  List<DataSourceView> get _currentPageViews =>
+      _sortedViews.skip(_pageIndex * _pageSize).take(_pageSize).toList();
+
+  void _goToPage(int page) {
+    final clamped = page.clamp(0, _totalPages - 1);
+    setState(() => _pageIndex = clamped);
+    _pageJumpCtrl.text = '${clamped + 1}';
+  }
+
+  void _jumpToPage() {
+    final val = int.tryParse(_pageJumpCtrl.text.trim());
+    if (val == null) return;
+    _goToPage(val - 1);
   }
 
   double get _totalWidth => _colWidths.fold(0.0, (s, w) => s + w);
@@ -384,9 +411,9 @@ class _ListDataSourceViewPageState extends State<ListDataSourceViewPage> {
         child: SizedBox(
           width: _totalWidth,
           child: ListView.separated(
-            itemCount: _sortedViews.length,
+            itemCount: _currentPageViews.length,
             separatorBuilder: (_, _) => const Divider(height: 1, thickness: 1),
-            itemBuilder: (context, i) => _buildDataRow(_sortedViews[i], i),
+            itemBuilder: (context, i) => _buildDataRow(_currentPageViews[i], i),
           ),
         ),
       ),
@@ -465,11 +492,51 @@ class _ListDataSourceViewPageState extends State<ListDataSourceViewPage> {
   }
 
   Widget _buildFooter() {
+    final totalPages = _totalPages;
+    final canBack = !_loading && _pageIndex > 0;
+    final canForward = !_loading && _pageIndex < totalPages - 1;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Text(
-        'Total: ${_views.length} record${_views.length == 1 ? '' : 's'}',
-        style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.outline),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          Text(
+            'Total: ${_views.length} record${_views.length == 1 ? '' : 's'}',
+            style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.outline),
+          ),
+          const Spacer(),
+          SizedBox(
+            width: 64,
+            child: TextField(
+              controller: _pageJumpCtrl,
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              textInputAction: TextInputAction.go,
+              onSubmitted: (_) => _jumpToPage(),
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                border: OutlineInputBorder(),
+                hintText: 'Page',
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text('/ $totalPages', style: const TextStyle(fontSize: 13)),
+          ),
+          IconButton(
+            tooltip: 'Previous page',
+            onPressed: canBack ? () => _goToPage(_pageIndex - 1) : null,
+            icon: const Icon(Icons.chevron_left),
+            visualDensity: VisualDensity.compact,
+          ),
+          IconButton(
+            tooltip: 'Next page',
+            onPressed: canForward ? () => _goToPage(_pageIndex + 1) : null,
+            icon: const Icon(Icons.chevron_right),
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
       ),
     );
   }
@@ -583,15 +650,30 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
     setState(() => _columns.removeAt(index).dispose());
   }
 
+  void _showAlertDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _queryTableMeta() async {
-    final dataSourceViewId = widget.existing?.viewId;
+    final dataSourceIdInt = int.tryParse(_dataSourceIdCtrl.text.trim());
     final tableName = _tableCtrl.text.trim();
-    if (dataSourceViewId == null || dataSourceViewId == $fixnum.Int64.ZERO) {
-      setState(() => _queryMetaError = 'Data Source View ID is required');
+    if (dataSourceIdInt == null || dataSourceIdInt == 0) {
+      _showAlertDialog('Please fill in Data Source ID first');
       return;
     }
     if (tableName.isEmpty) {
-      setState(() => _queryMetaError = 'Table is required');
+      _showAlertDialog('Please fill in Table first');
       return;
     }
 
@@ -603,7 +685,7 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
     try {
       final request = QueryTableMetaRequest(
         sessionId: widget.session.sessionId,
-        dataSourceViewId: dataSourceViewId,
+        dataSourceId: $fixnum.Int64(dataSourceIdInt),
         tableName: tableName,
       );
       final baseUrl = widget.session.siteUrl;
@@ -901,30 +983,28 @@ class _DataSourceViewFormDialogState extends State<_DataSourceViewFormDialog> {
                     validator: _validateInt,
                     keyboardType: TextInputType.number),
                 _field('Table', _tableCtrl),
-                if (widget.isModify) ...[
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      icon: _queryingMeta
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.search, size: 18),
-                      label: const Text('Query Metadata'),
-                      onPressed: _queryingMeta ? null : _queryTableMeta,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    icon: _queryingMeta
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.search, size: 18),
+                    label: const Text('Query Metadata'),
+                    onPressed: _queryingMeta ? null : _queryTableMeta,
+                  ),
+                ),
+                if (_queryMetaError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      _queryMetaError!,
+                      style: const TextStyle(color: Colors.red, fontSize: 13),
                     ),
                   ),
-                  if (_queryMetaError != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        _queryMetaError!,
-                        style: const TextStyle(color: Colors.red, fontSize: 13),
-                      ),
-                    ),
-                ],
                 const SizedBox(height: 12),
                 Text('Columns', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 8),

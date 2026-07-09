@@ -5,13 +5,13 @@ package csharp_backend;
 option csharp_namespace = "Generated.CSharpBackend.API.V1.DataSourceView";
 
 /*
-   定义一个表:
+ 定义一个表:
 
-   * table
-   * columns
+ * table
+ * columns
 
 
-*/
+ */
 
 enum ColumnType {
   COLUMN_TYPE_UNSPECIFIED = 0;
@@ -102,7 +102,7 @@ message RemoveDataSourceViewResponse {
 
 message QueryTableMetaRequest {
   string session_id = 1;
-  uint64 data_source_view_id = 2;
+  uint64 data_source_id = 2;
   string table_name = 3;
 }
 
@@ -161,6 +161,7 @@ message QueryViewResponse {
   string message = 2;
   map<string, StoreByDataType> data = 3; // key: column_name, value: column_values
   View defines = 4; // 同时也返回 view 的定义
+  uint64 total_count = 5; // 总记录数
 }
 
 service DataSourceViewService {

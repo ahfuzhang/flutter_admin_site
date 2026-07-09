@@ -9,7 +9,9 @@ public sealed class MultiServicesWrapper
     public static string? PathPrefix;
 
     public static readonly Func<HttpContext, string, Task<(byte[]?, Error)>>[] routes = [
+        // todo: 未来要提升这里遍历的性能
         Generated.CSharpBackend.API.V1.Login.Rpc.LoginService.Route,
+        Generated.CSharpBackend.API.V1.User.Rpc.UserService.Route,
         Generated.CSharpBackend.API.V1.Menu.Rpc.MenuService.Route,
         Generated.CSharpBackend.API.V1.DataSource.Rpc.DataSourceService.Route,
         Generated.CSharpBackend.API.V1.DataSourceView.Rpc.DataSourceViewService.Route,

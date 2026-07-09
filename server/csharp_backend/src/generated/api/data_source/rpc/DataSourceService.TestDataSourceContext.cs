@@ -30,8 +30,18 @@ class TestDataSourceContext : ContextBase, QiWa.Common.IResettable, QiWa.Kestrel
 
     public async ValueTask<Error> RunAsync()
     {
-        ref readonly var req = ref Request;  // ref var 不能跨越 async 方法中的 await 边界使用。
-        // todo: 鉴权功能没做
+        ref readonly var req = ref Request;
+        // 鉴权：只允许管理员添加数据源
+        (bool isAdmin, global::CSharpBackend.Global.User? _adminUser) = global::CSharpBackend.Global.OnlineUsers.GetAdminUser(req.SessionId);
+        if (!isAdmin)
+        {
+            Response.Code = 3;
+            Response.Message = "permission denied: admin only";
+            L!.Warn(
+                Field.String("error_message"u8, "AddDataSource denied: not admin session")
+            );
+            return default;
+        }
         var builder = new MySqlConnectionStringBuilder
         {
             Server = req.DataSource.DataSourceHost,

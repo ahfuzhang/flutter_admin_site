@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package csharp_backend;
+
+option csharp_namespace = "Generated.CSharpBackend.API.V1.User";
+//option go_package = "github.com/ahfuzhang/MetricsExplorer/server/generated/metrics_explorer";
+
+/*
+   -- 用户表，管理员的信息
+   create table IF NOT EXISTS `users`(
+       user_id bigint unsigned AUTO_INCREMENT not null comment 'user id',
+       user_name varchar(200) not null comment 'user name',
+       `passwd` varchar(200) default '' comment 'user password, use sha256 hashcode',
+       primary key (user_id),
+       unique (user_name)
+   ) ENGINE = InnoDB AUTO_INCREMENT = 1 DEFAULT CHARSET = utf8mb4 comment = 'admin users';
+
+*/
+
+// 对应 users 表
+message User {
+  uint64 user_id = 1;
+  string user_name = 2;
+  string passwd = 3;
+}
+
+message AddUserRequest {
+  string session_id = 1;
+  User user = 2;
+}
+
+message AddUserResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+message ListUserRequest {
+  string session_id = 1;
+}
+
+message ListUserResponse {
+  int32 code = 1;
+  string message = 2;
+  repeated User users = 3;
+}
+
+// user_name 不允许修改，只允许修改密码
+message ModifyUserRequest {
+  string session_id = 1;
+  uint64 user_id = 2;
+  string passwd = 3;
+}
+
+message ModifyUserResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+message RemoveUserRequest {
+  string session_id = 1;
+  uint64 user_id = 2;
+}
+
+message RemoveUserResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
+service UserService {
+  // @path=/api/v1/add_user
+  rpc AddUser(AddUserRequest) returns (AddUserResponse) {}
+
+  // @path=/api/v1/list_user
+  rpc ListUser(ListUserRequest) returns (ListUserResponse) {}
+
+  // @path=/api/v1/modify_user
+  rpc ModifyUser(ModifyUserRequest) returns (ModifyUserResponse) {}
+
+  // @path=/api/v1/remove_user
+  rpc RemoveUser(RemoveUserRequest) returns (RemoveUserResponse) {}
+}

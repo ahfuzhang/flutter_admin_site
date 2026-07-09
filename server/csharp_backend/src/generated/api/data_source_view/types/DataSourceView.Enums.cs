@@ -18,6 +18,21 @@ namespace Generated.CSharpBackend.API.V1.DataSourceView;
 
 // ─── Enums ───────────────────────────────────────────────────────────────────
 
+public enum ColumnType : int
+{
+    COLUMN_TYPE_UNSPECIFIED = 0,
+    COLUMN_TYPE_STRING = 1,
+    COLUMN_TYPE_INT64 = 2,
+    COLUMN_TYPE_UINT64 = 3,
+    COLUMN_TYPE_FLOAT64 = 4,
+    COLUMN_TYPE_BOOL = 5,
+    COLUMN_TYPE_DATE = 6,
+    COLUMN_TYPE_DATETIME = 7,
+    COLUMN_TYPE_BASE64 = 8,
+    COLUMN_TYPE_JSON = 9,
+    COLUMN_TYPE_YAML = 10,
+}
+
 public enum ColumnBitFlag : int
 {
     COLUMN_BIT_FLAG_UNSPECIFIED = 0,
@@ -40,21 +55,6 @@ public enum Operator : int
     OPERATOR_NOT_LIKE = 8,
     OPERATOR_IN = 9,
     OPERATOR_NOT_IN = 10,
-}
-
-public enum ColumnType : int
-{
-    COLUMN_TYPE_UNSPECIFIED = 0,
-    COLUMN_TYPE_STRING = 1,
-    COLUMN_TYPE_INT64 = 2,
-    COLUMN_TYPE_UINT64 = 3,
-    COLUMN_TYPE_FLOAT64 = 4,
-    COLUMN_TYPE_BOOL = 5,
-    COLUMN_TYPE_DATE = 6,
-    COLUMN_TYPE_DATETIME = 7,
-    COLUMN_TYPE_BASE64 = 8,
-    COLUMN_TYPE_JSON = 9,
-    COLUMN_TYPE_YAML = 10,
 }
 
 

@@ -76,7 +76,18 @@ class QueryViewContext : ContextBase, QiWa.Common.IResettable, QiWa.KestrelWrap.
         (分成多个函数，每个函数不要超过 120 行)
         (注释不要删除)
         */
-        // todo: 鉴权功能没做
+        ref readonly var req = ref Request;
+        // 鉴权：检查 session 是否存在且未过期（不要求管理员）
+        (bool sessionOk, User? _user) = OnlineUsers.GetValidUser(req.SessionId);
+        if (!sessionOk)
+        {
+            Response.Code = 3;
+            Response.Message = "permission denied: invalid or expired session";
+            L!.Warn(
+                Field.String("error_message"u8, "AddDataSourceView denied: invalid or expired session")
+            );
+            return default;
+        }
 
         // ref var 不能跨越 async 方法中的 await 边界使用，这里先把需要的值拷贝到局部变量。
         ulong viewId = Request.ViewId;
@@ -135,6 +146,10 @@ class QueryViewContext : ContextBase, QiWa.Common.IResettable, QiWa.KestrelWrap.
             Response.Message = whereErr.Message;
             return default;
         }
+        // 查询总数：快照 where 参数后并发发起，与主查询共享等待时间
+        var countSqlParams = new List<(string Name, object Value)>(sqlParams);
+        string countSql = BuildCountSql(defines.Table, whereClause);
+        var countTask = QueryTotalCountInternalAsync(dataSourceId, countSql, countSqlParams);
 
         // step 6: 构建 order by 条件
         var (orderByClause, orderByErr) = BuildOrderByClause(reqOrderBy, definedColumns);
@@ -166,6 +181,15 @@ class QueryViewContext : ContextBase, QiWa.Common.IResettable, QiWa.KestrelWrap.
             Response.Message = execErr.Message;
             return default;
         }
+
+        var (totalCount, countErr) = await countTask;
+        if (countErr.Err())
+        {
+            Response.Code = 9;
+            Response.Message = countErr.Message;
+            return default;
+        }
+        Response.TotalCount = totalCount;
 
         Response.Message = $"ok, row group count={selectedColumns.Count}";
         return default;
@@ -614,4 +638,41 @@ class QueryViewContext : ContextBase, QiWa.Common.IResettable, QiWa.KestrelWrap.
 
     // 对标识符（表名/列名）做反引号转义，防止注入
     private static string QuoteIdent(string name) => "`" + name.Replace("`", "``") + "`";
+
+    // 构建 count sql（不含 limit）
+    private static string BuildCountSql(string table, string whereClause)
+    {
+        var sb = new StringBuilder();
+        sb.Append("SELECT COUNT(1) FROM ").Append(QuoteIdent(table));
+        if (!string.IsNullOrEmpty(whereClause))
+            sb.Append(" WHERE ").Append(whereClause);
+        return sb.ToString();
+    }
+
+    // 在独立连接上执行 count 查询，与主查询并发
+    private async ValueTask<(ulong totalCount, Error err)> QueryTotalCountInternalAsync(
+        ulong dataSourceId, string countSql, List<(string Name, object Value)> sqlParams)
+    {
+        var (conn, connErr) = await OpenDataSourceConnectionAsync(dataSourceId);
+        if (connErr.Err())
+            return (0, connErr);
+        await using var _ = conn;
+        try
+        {
+            await using var cmd = conn!.CreateCommand();
+            cmd.CommandText = countSql;
+            foreach (var p in sqlParams)
+                cmd.Parameters.AddWithValue(p.Name, p.Value);
+            var result = await cmd.ExecuteScalarAsync();
+            return (Convert.ToUInt64(result), default);
+        }
+        catch (MySqlException ex)
+        {
+            L!.Warn(
+                Field.Int64("error_code"u8, ex.Number),
+                Field.String("error_message"u8, ex.Message)
+            );
+            return (0, Error.WithLoc(ex.Number == 0 ? 1 : (UInt32)(ex.Number), $"count query failed: {ex.Message}"));
+        }
+    }
 }

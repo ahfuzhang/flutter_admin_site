@@ -872,12 +872,12 @@ class RemoveDataSourceViewResponse extends $pb.GeneratedMessage {
 class QueryTableMetaRequest extends $pb.GeneratedMessage {
   factory QueryTableMetaRequest({
     $core.String? sessionId,
-    $fixnum.Int64? dataSourceViewId,
+    $fixnum.Int64? dataSourceId,
     $core.String? tableName,
   }) {
     final result = create();
     if (sessionId != null) result.sessionId = sessionId;
-    if (dataSourceViewId != null) result.dataSourceViewId = dataSourceViewId;
+    if (dataSourceId != null) result.dataSourceId = dataSourceId;
     if (tableName != null) result.tableName = tableName;
     return result;
   }
@@ -897,7 +897,7 @@ class QueryTableMetaRequest extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'sessionId')
     ..a<$fixnum.Int64>(
-        2, _omitFieldNames ? '' : 'dataSourceViewId', $pb.PbFieldType.OU6,
+        2, _omitFieldNames ? '' : 'dataSourceId', $pb.PbFieldType.OU6,
         defaultOrMaker: $fixnum.Int64.ZERO)
     ..aOS(3, _omitFieldNames ? '' : 'tableName')
     ..hasRequiredFields = false;
@@ -932,13 +932,13 @@ class QueryTableMetaRequest extends $pb.GeneratedMessage {
   void clearSessionId() => $_clearField(1);
 
   @$pb.TagNumber(2)
-  $fixnum.Int64 get dataSourceViewId => $_getI64(1);
+  $fixnum.Int64 get dataSourceId => $_getI64(1);
   @$pb.TagNumber(2)
-  set dataSourceViewId($fixnum.Int64 value) => $_setInt64(1, value);
+  set dataSourceId($fixnum.Int64 value) => $_setInt64(1, value);
   @$pb.TagNumber(2)
-  $core.bool hasDataSourceViewId() => $_has(1);
+  $core.bool hasDataSourceId() => $_has(1);
   @$pb.TagNumber(2)
-  void clearDataSourceViewId() => $_clearField(2);
+  void clearDataSourceId() => $_clearField(2);
 
   @$pb.TagNumber(3)
   $core.String get tableName => $_getSZ(2);
@@ -1366,12 +1366,14 @@ class QueryViewResponse extends $pb.GeneratedMessage {
     $core.String? message,
     $core.Iterable<$core.MapEntry<$core.String, StoreByDataType>>? data,
     View? defines,
+    $fixnum.Int64? totalCount,
   }) {
     final result = create();
     if (code != null) result.code = code;
     if (message != null) result.message = message;
     if (data != null) result.data.addEntries(data);
     if (defines != null) result.defines = defines;
+    if (totalCount != null) result.totalCount = totalCount;
     return result;
   }
 
@@ -1398,6 +1400,9 @@ class QueryViewResponse extends $pb.GeneratedMessage {
         valueDefaultOrMaker: StoreByDataType.getDefault,
         packageName: const $pb.PackageName('csharp_backend'))
     ..aOM<View>(4, _omitFieldNames ? '' : 'defines', subBuilder: View.create)
+    ..a<$fixnum.Int64>(
+        5, _omitFieldNames ? '' : 'totalCount', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1450,6 +1455,15 @@ class QueryViewResponse extends $pb.GeneratedMessage {
   void clearDefines() => $_clearField(4);
   @$pb.TagNumber(4)
   View ensureDefines() => $_ensure(3);
+
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get totalCount => $_getI64(4);
+  @$pb.TagNumber(5)
+  set totalCount($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTotalCount() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTotalCount() => $_clearField(5);
 }
 
 class DataSourceViewServiceApi {
