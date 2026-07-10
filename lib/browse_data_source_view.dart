@@ -157,10 +157,14 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
     }
   }
 
-  Future<QueryViewResponse> _queryView(QueryViewRequest request) async {
+  Uri _apiUri(String path) {
     final baseUrl = widget.session.siteUrl;
     final normalizedUrl = baseUrl.endsWith('/') ? baseUrl : '$baseUrl/';
-    final uri = Uri.parse(normalizedUrl).resolve('api/v1/query_view');
+    return Uri.parse(normalizedUrl).resolve(path);
+  }
+
+  Future<QueryViewResponse> _queryView(QueryViewRequest request) async {
+    final uri = _apiUri('api/v1/query_view');
     final response = await _client.post(
       uri,
       headers: const {
@@ -450,25 +454,260 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
     ];
   }
 
-  bool _isPrimaryKey(dsv.Column column) {
-    final primaryKeyMask = $fixnum.Int64(
-      ColumnBitFlag.COLUMN_BIT_FLAG_PRIMARY_KEY.value,
+  bool _isPrimaryKey(dsv.Column column) => _isPrimaryKeyColumn(column);
+
+  Future<void> _openAddRowForm() async {
+    final insertedCount = await showDialog<$fixnum.Int64>(
+      context: context,
+      builder: (context) => _RowFormDialog(
+        mode: _RowFormMode.add,
+        columns: List<dsv.Column>.of(_availableColumns),
+        onSubmit: _insertRow,
+      ),
     );
-    return (column.bitFlags & primaryKeyMask) != $fixnum.Int64.ZERO;
+    if (!mounted || insertedCount == null) return;
+
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Inserted $insertedCount '
+          'row${insertedCount == $fixnum.Int64.ONE ? '' : 's'}',
+        ),
+      ),
+    );
+    await _fetchPage();
   }
 
-  void _openModifyRowForm(int rowIndex) {
+  Future<$fixnum.Int64> _insertRow(Map<String, StoreByDataType> data) async {
+    final bytes = await _postProtobuf(
+      'api/v1/insert_to_view',
+      InsertToViewRequest(
+        sessionId: widget.session.sessionId,
+        viewId: widget.viewId,
+        data: data.entries,
+      ).writeToBuffer(),
+    );
+    final decoded = InsertToViewResponse.fromBuffer(bytes);
+    if (decoded.code != 0) {
+      throw _QueryViewException(
+        decoded.message.isNotEmpty
+            ? decoded.message
+            : 'insert_to_view failed with code ${decoded.code}',
+      );
+    }
+    return decoded.insertedCount;
+  }
+
+  Future<$fixnum.Int64> _updateRow(Map<String, StoreByDataType> data) async {
+    final bytes = await _postProtobuf(
+      'api/v1/update_to_view',
+      UpdateToViewRequest(
+        sessionId: widget.session.sessionId,
+        viewId: widget.viewId,
+        data: data.entries,
+      ).writeToBuffer(),
+    );
+    final decoded = UpdateToViewResponse.fromBuffer(bytes);
+    if (decoded.code != 0) {
+      throw _QueryViewException(
+        decoded.message.isNotEmpty
+            ? decoded.message
+            : 'update_to_view failed with code ${decoded.code}',
+      );
+    }
+    return decoded.updatedCount;
+  }
+
+  Future<List<int>> _postProtobuf(String path, List<int> body) async {
+    final uri = _apiUri(path);
+    final response = await _client.post(
+      uri,
+      headers: const {
+        'Content-Type': 'application/protobuf',
+        'Accept': 'application/protobuf',
+      },
+      body: body,
+    );
+    if (response.statusCode != 200) {
+      throw _QueryViewException('HTTP ${response.statusCode} while calling $uri');
+    }
+    return response.bodyBytes;
+  }
+
+  Future<void> _openModifyRowForm(int rowIndex) async {
     final availableColumns = List<dsv.Column>.of(_availableColumns);
     final valuesFuture = _gridContainsAllColumns
         ? Future.value(_currentRowValues(rowIndex))
         : _queryCompleteRow(rowIndex);
-    showDialog<void>(
+    final updatedCount = await showDialog<$fixnum.Int64>(
       context: context,
-      builder: (context) => _ModifyRowDialog(
+      builder: (context) => _RowFormDialog(
+        mode: _RowFormMode.modify,
         columns: availableColumns,
         valuesFuture: valuesFuture,
+        onSubmit: _updateRow,
       ),
     );
+    if (!mounted || updatedCount == null) return;
+
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Updated $updatedCount '
+          'row${updatedCount == $fixnum.Int64.ONE ? '' : 's'}',
+        ),
+      ),
+    );
+    await _fetchPage();
+  }
+
+  Future<void> _deleteSelectedRows() async {
+    if (_loading || _selectedRowIndexes.isEmpty) return;
+
+    final rowIndexes = _selectedRowIndexes.toList()..sort();
+    final data = _buildDeleteData(rowIndexes);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (data.isEmpty) {
+      messenger?.showSnackBar(
+        const SnackBar(
+          content: Text('Cannot delete: the view has no primary key column'),
+        ),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete rows'),
+        content: Text(
+          'Delete ${rowIndexes.length} '
+          'selected row${rowIndexes.length == 1 ? '' : 's'}? '
+          'This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('confirm-delete-rows'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _loading = true;
+      _errorMessage = null;
+    });
+    try {
+      final deletedCount = await _deleteRows(data);
+      if (!mounted) return;
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Deleted $deletedCount '
+            'row${deletedCount == $fixnum.Int64.ONE ? '' : 's'}',
+          ),
+        ),
+      );
+      await _fetchPage();
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is _QueryViewException
+          ? error.message
+          : 'Unable to delete rows: $error';
+      messenger?.showSnackBar(SnackBar(content: Text(message)));
+      setState(() => _loading = false);
+    }
+  }
+
+  Map<String, StoreByDataType> _buildDeleteData(List<int> rowIndexes) {
+    final data = <String, StoreByDataType>{};
+    for (var columnIndex = 0; columnIndex < _columns.length; columnIndex++) {
+      final column = _columns[columnIndex];
+      if (!_isPrimaryKey(column)) continue;
+      final values = [for (final rowIndex in rowIndexes) _rows[rowIndex][columnIndex]];
+      data[column.name] = _storeForGridValues(column, values);
+    }
+    return data;
+  }
+
+  StoreByDataType _storeForGridValues(dsv.Column column, List<String> values) {
+    switch (column.columnType) {
+      case ColumnType.COLUMN_TYPE_STRING:
+      case ColumnType.COLUMN_TYPE_BASE64:
+      case ColumnType.COLUMN_TYPE_JSON:
+      case ColumnType.COLUMN_TYPE_YAML:
+        return StoreByDataType(stringValues: values);
+      case ColumnType.COLUMN_TYPE_INT64:
+        return StoreByDataType(
+          int64Values: [for (final value in values) $fixnum.Int64.parseInt(value)],
+        );
+      case ColumnType.COLUMN_TYPE_UINT64:
+        return StoreByDataType(
+          uint64Values: [for (final value in values) $fixnum.Int64.parseInt(value)],
+        );
+      case ColumnType.COLUMN_TYPE_FLOAT64:
+        return StoreByDataType(
+          float64Values: [for (final value in values) double.parse(value)],
+        );
+      case ColumnType.COLUMN_TYPE_BOOL:
+        return StoreByDataType(
+          boolValues: [for (final value in values) value == 'true'],
+        );
+      case ColumnType.COLUMN_TYPE_DATE:
+      case ColumnType.COLUMN_TYPE_DATETIME:
+        return StoreByDataType(
+          int64Values: [for (final value in values) _gridDateToSeconds(value)],
+        );
+      case ColumnType.COLUMN_TYPE_UNSPECIFIED:
+        return StoreByDataType();
+    }
+    return StoreByDataType();
+  }
+
+  $fixnum.Int64 _gridDateToSeconds(String text) {
+    final parsed = DateTime.parse(text.trim());
+    final utc = DateTime.utc(
+      parsed.year,
+      parsed.month,
+      parsed.day,
+      parsed.hour,
+      parsed.minute,
+      parsed.second,
+    );
+    return $fixnum.Int64(
+      utc.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond,
+    );
+  }
+
+  Future<$fixnum.Int64> _deleteRows(Map<String, StoreByDataType> data) async {
+    final bytes = await _postProtobuf(
+      'api/v1/delete_to_view',
+      DeleteToViewRequest(
+        sessionId: widget.session.sessionId,
+        viewId: widget.viewId,
+        data: data.entries,
+      ).writeToBuffer(),
+    );
+    final decoded = DeleteToViewResponse.fromBuffer(bytes);
+    if (decoded.code != 0) {
+      throw _QueryViewException(
+        decoded.message.isNotEmpty
+            ? decoded.message
+            : 'delete_to_view failed with code ${decoded.code}',
+      );
+    }
+    return decoded.deletedCount;
   }
 
   bool get _gridContainsAllColumns {
@@ -575,6 +814,14 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
                 ),
               ],
             ),
+          ),
+          IconButton(
+            key: const ValueKey('add-row-button'),
+            tooltip: 'Add row',
+            onPressed: _loading || _availableColumns.isEmpty
+                ? null
+                : _openAddRowForm,
+            icon: const Icon(Icons.add),
           ),
           IconButton(
             tooltip: 'Refresh',
@@ -1488,11 +1735,11 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 8,
-        runSpacing: 8,
-        children: [
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          spacing: 8,
+          children: [
           IconButton(
             tooltip: 'Previous page',
             visualDensity: VisualDensity.compact,
@@ -1554,13 +1801,30 @@ class _BrowseDataSourceViewPageState extends State<BrowseDataSourceViewPage> {
           ),
           Text(
             '${_rows.length} row${_rows.length == 1 ? '' : 's'} '
-            '${_pageIndex * _pageSize}-${_pageIndex * _pageSize + _rows.length} '
+            '${_pageIndex * _pageSize + 1}-${_pageIndex * _pageSize + _rows.length} '
             '/ Total: $_totalCount',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-        ],
+          FilledButton.tonalIcon(
+            key: const ValueKey('delete-selected-rows'),
+            onPressed:
+                _loading ||
+                    _errorMessage != null ||
+                    !hasValidViewId ||
+                    _selectedRowIndexes.isEmpty
+                ? null
+                : _deleteSelectedRows,
+            style: FilledButton.styleFrom(
+              backgroundColor: theme.colorScheme.errorContainer,
+              foregroundColor: theme.colorScheme.onErrorContainer,
+            ),
+            icon: const Icon(Icons.delete_outline, size: 18),
+            label: Text('Delete (${_selectedRowIndexes.length})'),
+          ),
+          ],
+        ),
       ),
     );
   }
@@ -1631,82 +1895,210 @@ class _GridData {
   final List<List<String>> rows;
 }
 
-class _ModifyRowDialog extends StatelessWidget {
-  const _ModifyRowDialog({required this.columns, required this.valuesFuture});
+bool _hasColumnBitFlag(dsv.Column column, ColumnBitFlag flag) {
+  return (column.bitFlags & $fixnum.Int64(flag.value)) != $fixnum.Int64.ZERO;
+}
 
+bool _isPrimaryKeyColumn(dsv.Column column) =>
+    _hasColumnBitFlag(column, ColumnBitFlag.COLUMN_BIT_FLAG_PRIMARY_KEY);
+
+bool _isAutoIncrementColumn(dsv.Column column) =>
+    _hasColumnBitFlag(column, ColumnBitFlag.COLUMN_BIT_FLAG_AUTO_INCREMENT);
+
+enum _RowFormMode { add, modify }
+
+class _RowFormDialog extends StatefulWidget {
+  const _RowFormDialog({
+    required this.mode,
+    required this.columns,
+    this.valuesFuture,
+    this.onSubmit,
+  });
+
+  final _RowFormMode mode;
   final List<dsv.Column> columns;
-  final Future<Map<String, String>> valuesFuture;
+  final Future<Map<String, String>>? valuesFuture;
+
+  /// Persists the collected row and resolves to the number of inserted rows.
+  final Future<$fixnum.Int64> Function(Map<String, StoreByDataType> data)?
+  onSubmit;
+
+  @override
+  State<_RowFormDialog> createState() => _RowFormDialogState();
+}
+
+class _RowFormDialogState extends State<_RowFormDialog> {
+  final GlobalKey<_RowFormState> _formKey = GlobalKey<_RowFormState>();
+  bool _submitting = false;
+  String? _submitError;
+
+  bool get _isAdd => widget.mode == _RowFormMode.add;
+
+  Future<void> _handleSubmit() async {
+    final onSubmit = widget.onSubmit;
+    final formState = _formKey.currentState;
+    if (onSubmit == null || formState == null) return;
+
+    final collected = formState.collectRowData();
+    if (collected.error != null) {
+      setState(() => _submitError = collected.error);
+      return;
+    }
+
+    setState(() {
+      _submitting = true;
+      _submitError = null;
+    });
+    try {
+      final insertedCount = await onSubmit(collected.data!);
+      if (!mounted) return;
+      Navigator.of(context).pop(insertedCount);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _submitError = error is _QueryViewException
+            ? error.message
+            : 'Unable to ${_isAdd ? 'insert' : 'update'} row: $error';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final mediaSize = MediaQuery.sizeOf(context);
+    final isAdd = _isAdd;
     return AlertDialog(
-      title: const Text('Modify row'),
+      title: Text(isAdd ? 'Add row' : 'Modify row'),
       content: SizedBox(
         width: math.min(mediaSize.width * 0.8, 680),
         height: math.min(mediaSize.height * 0.7, 620),
-        child: FutureBuilder<Map<String, String>>(
-          future: valuesFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 16),
-                    Text('Loading complete row…'),
-                  ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _buildFormContent()),
+            if (_submitError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  _submitError!,
+                  style: TextStyle(color: theme.colorScheme.error, fontSize: 13),
                 ),
-              );
-            }
-            if (snapshot.hasError) {
-              final error = snapshot.error;
-              final message = error is _QueryViewException
-                  ? error.message
-                  : 'Unable to load row: $error';
-              return Center(
-                child: SelectableText(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              );
-            }
-            return _ModifyRowForm(
-              columns: columns,
-              values: snapshot.requireData,
-            );
-          },
+              ),
+          ],
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
           child: const Text('Close'),
+        ),
+        FilledButton(
+          key: ValueKey(isAdd ? 'add-row-submit' : 'modify-row-submit'),
+          onPressed: widget.onSubmit == null
+              ? () {}
+              : (_submitting ? null : _handleSubmit),
+          child: _submitting
+              ? const SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(isAdd ? 'Add' : 'Modify'),
         ),
       ],
     );
   }
+
+  Widget _buildFormContent() {
+    if (widget.valuesFuture == null) {
+      return _RowForm(
+        key: _formKey,
+        mode: widget.mode,
+        columns: widget.columns,
+        values: const {},
+      );
+    }
+    return FutureBuilder<Map<String, String>>(
+      future: widget.valuesFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('Loading complete row…'),
+              ],
+            ),
+          );
+        }
+        if (snapshot.hasError) {
+          final error = snapshot.error;
+          final message = error is _QueryViewException
+              ? error.message
+              : 'Unable to load row: $error';
+          return Center(
+            child: SelectableText(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          );
+        }
+        return _RowForm(
+          key: _formKey,
+          mode: widget.mode,
+          columns: widget.columns,
+          values: snapshot.requireData,
+        );
+      },
+    );
+  }
 }
 
-class _ModifyRowForm extends StatefulWidget {
-  const _ModifyRowForm({required this.columns, required this.values});
+class _RowForm extends StatefulWidget {
+  const _RowForm({
+    super.key,
+    required this.mode,
+    required this.columns,
+    required this.values,
+  });
 
+  final _RowFormMode mode;
   final List<dsv.Column> columns;
   final Map<String, String> values;
 
   @override
-  State<_ModifyRowForm> createState() => _ModifyRowFormState();
+  State<_RowForm> createState() => _RowFormState();
 }
 
-class _ModifyRowFormState extends State<_ModifyRowForm> {
-  late final Map<String, TextEditingController> _controllers = {
+class _RowFormState extends State<_RowForm> {
+  late final List<dsv.Column> _formColumns = [
     for (final column in widget.columns)
+      if (widget.mode == _RowFormMode.modify ||
+          !(_isPrimaryKeyColumn(column) && _isAutoIncrementColumn(column)))
+        column,
+  ];
+  late final Map<String, TextEditingController> _controllers = {
+    for (final column in _formColumns)
       column.name: TextEditingController(
         text: widget.values[column.name] ?? '',
       ),
   };
+  late final Map<String, bool> _boolValues = {
+    for (final column in _formColumns)
+      if (column.columnType == ColumnType.COLUMN_TYPE_BOOL)
+        column.name: widget.values[column.name] == 'true',
+  };
+
+  String get _keyPrefix =>
+      widget.mode == _RowFormMode.add ? 'add-row' : 'modify-row';
+
+  bool _isFieldEnabled(dsv.Column column) =>
+      widget.mode == _RowFormMode.add || !_isPrimaryKeyColumn(column);
 
   @override
   void dispose() {
@@ -1716,6 +2108,113 @@ class _ModifyRowFormState extends State<_ModifyRowForm> {
     super.dispose();
   }
 
+  /// Collects the form fields into the `data` map of an [InsertToViewRequest]
+  /// or [UpdateToViewRequest].
+  ///
+  /// Each column contributes a single value. Empty text fields are omitted so
+  /// the backend can apply column defaults, except for primary keys which are
+  /// always submitted so an update can locate the row. Booleans always
+  /// contribute their switch state. Returns the validation error of the first
+  /// invalid field instead of the data when a value cannot be parsed to its
+  /// column type.
+  ({Map<String, StoreByDataType>? data, String? error}) collectRowData() {
+    final data = <String, StoreByDataType>{};
+    for (final column in _formColumns) {
+      if (column.columnType == ColumnType.COLUMN_TYPE_BOOL) {
+        data[column.name] = StoreByDataType(
+          boolValues: [_boolValues[column.name] ?? false],
+        );
+        continue;
+      }
+
+      final text = (_controllers[column.name]?.text ?? '').trim();
+      final keepEmpty = _isPrimaryKeyColumn(column);
+      switch (column.columnType) {
+        case ColumnType.COLUMN_TYPE_STRING:
+        case ColumnType.COLUMN_TYPE_BASE64:
+        case ColumnType.COLUMN_TYPE_JSON:
+        case ColumnType.COLUMN_TYPE_YAML:
+          if (text.isEmpty && !keepEmpty) continue;
+          data[column.name] = StoreByDataType(stringValues: [text]);
+        case ColumnType.COLUMN_TYPE_INT64:
+          if (text.isEmpty && !keepEmpty) continue;
+          final value = _tryParseInt64(text);
+          if (value == null) {
+            return (data: null, error: _invalidValue(column, text, 'an integer'));
+          }
+          data[column.name] = StoreByDataType(int64Values: [value]);
+        case ColumnType.COLUMN_TYPE_UINT64:
+          if (text.isEmpty && !keepEmpty) continue;
+          final value = text.startsWith('-') ? null : _tryParseInt64(text);
+          if (value == null) {
+            return (
+              data: null,
+              error: _invalidValue(column, text, 'a non-negative integer'),
+            );
+          }
+          data[column.name] = StoreByDataType(uint64Values: [value]);
+        case ColumnType.COLUMN_TYPE_FLOAT64:
+          if (text.isEmpty && !keepEmpty) continue;
+          final value = double.tryParse(text);
+          if (value == null) {
+            return (data: null, error: _invalidValue(column, text, 'a number'));
+          }
+          data[column.name] = StoreByDataType(float64Values: [value]);
+        case ColumnType.COLUMN_TYPE_DATE:
+        case ColumnType.COLUMN_TYPE_DATETIME:
+          if (text.isEmpty && !keepEmpty) continue;
+          final includeTime =
+              column.columnType == ColumnType.COLUMN_TYPE_DATETIME;
+          final seconds = _tryParseUnixSeconds(text, includeTime: includeTime);
+          if (seconds == null) {
+            return (
+              data: null,
+              error: _invalidValue(
+                column,
+                text,
+                includeTime ? 'a valid date and time' : 'a valid date',
+              ),
+            );
+          }
+          data[column.name] = StoreByDataType(int64Values: [seconds]);
+        case ColumnType.COLUMN_TYPE_BOOL:
+        case ColumnType.COLUMN_TYPE_UNSPECIFIED:
+          break;
+      }
+    }
+    return (data: data, error: null);
+  }
+
+  String _invalidValue(dsv.Column column, String value, String requirement) {
+    return '${_rowFormColumnLabel(column)}: "$value" must be $requirement';
+  }
+
+  $fixnum.Int64? _tryParseInt64(String text) {
+    try {
+      return $fixnum.Int64.parseInt(text);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  $fixnum.Int64? _tryParseUnixSeconds(String text, {required bool includeTime}) {
+    final parsed = DateTime.tryParse(text);
+    if (parsed == null) return null;
+    final utc = includeTime
+        ? DateTime.utc(
+            parsed.year,
+            parsed.month,
+            parsed.day,
+            parsed.hour,
+            parsed.minute,
+            parsed.second,
+          )
+        : DateTime.utc(parsed.year, parsed.month, parsed.day);
+    return $fixnum.Int64(
+      utc.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Form(
@@ -1723,9 +2222,9 @@ class _ModifyRowFormState extends State<_ModifyRowForm> {
         padding: const EdgeInsets.only(top: 12),
         child: Column(
           children: [
-            for (var index = 0; index < widget.columns.length; index++) ...[
+            for (var index = 0; index < _formColumns.length; index++) ...[
               if (index > 0) const SizedBox(height: 16),
-              _buildColumnField(widget.columns[index]),
+              _buildColumnField(_formColumns[index]),
             ],
           ],
         ),
@@ -1734,23 +2233,43 @@ class _ModifyRowFormState extends State<_ModifyRowForm> {
   }
 
   Widget _buildColumnField(dsv.Column column) {
+    final enabled = _isFieldEnabled(column);
+
+    if (column.columnType == ColumnType.COLUMN_TYPE_BOOL) {
+      return SwitchListTile(
+        key: ValueKey('$_keyPrefix-field-${column.name}'),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(4),
+          side: BorderSide(color: Theme.of(context).colorScheme.outline),
+        ),
+        title: Text(_rowFormColumnLabel(column)),
+        value: _boolValues[column.name] ?? false,
+        onChanged: enabled
+            ? (value) => setState(() => _boolValues[column.name] = value)
+            : null,
+      );
+    }
+
     final isDate = column.columnType == ColumnType.COLUMN_TYPE_DATE;
     final isDateTime = column.columnType == ColumnType.COLUMN_TYPE_DATETIME;
     if (isDate || isDateTime) {
       return TextFormField(
-        key: ValueKey('modify-row-field-${column.name}'),
+        key: ValueKey('$_keyPrefix-field-${column.name}'),
         controller: _controllers[column.name],
+        enabled: enabled,
         keyboardType: TextInputType.datetime,
         textInputAction: TextInputAction.next,
         decoration: InputDecoration(
-          labelText: _modifyFormColumnLabel(column),
+          labelText: _rowFormColumnLabel(column),
           hintText: isDate ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:MI:SS',
           border: const OutlineInputBorder(),
           suffixIcon: IconButton(
-            key: ValueKey('modify-row-picker-${column.name}'),
+            key: ValueKey('$_keyPrefix-picker-${column.name}'),
             tooltip: isDate ? 'Choose date' : 'Choose date and time',
-            onPressed: () =>
-                _pickTemporalValue(column, includeTime: isDateTime),
+            onPressed: enabled
+                ? () => _pickTemporalValue(column, includeTime: isDateTime)
+                : null,
             icon: Icon(isDate ? Icons.calendar_today : Icons.calendar_month),
           ),
         ),
@@ -1762,8 +2281,9 @@ class _ModifyRowFormState extends State<_ModifyRowForm> {
       return SizedBox(
         height: 180,
         child: TextFormField(
-          key: ValueKey('modify-row-field-${column.name}'),
+          key: ValueKey('$_keyPrefix-field-${column.name}'),
           controller: _controllers[column.name],
+          enabled: enabled,
           expands: true,
           minLines: null,
           maxLines: null,
@@ -1771,7 +2291,7 @@ class _ModifyRowFormState extends State<_ModifyRowForm> {
           textInputAction: TextInputAction.newline,
           textAlignVertical: TextAlignVertical.top,
           decoration: InputDecoration(
-            labelText: _modifyFormColumnLabel(column),
+            labelText: _rowFormColumnLabel(column),
             alignLabelWithHint: true,
             border: const OutlineInputBorder(),
           ),
@@ -1780,15 +2300,33 @@ class _ModifyRowFormState extends State<_ModifyRowForm> {
     }
 
     return TextFormField(
-      key: ValueKey('modify-row-field-${column.name}'),
+      key: ValueKey('$_keyPrefix-field-${column.name}'),
       controller: _controllers[column.name],
+      enabled: enabled,
       maxLines: 1,
+      keyboardType: _numericKeyboardType(column),
       textInputAction: TextInputAction.next,
       decoration: InputDecoration(
-        labelText: _modifyFormColumnLabel(column),
+        labelText: _rowFormColumnLabel(column),
         border: const OutlineInputBorder(),
       ),
     );
+  }
+
+  TextInputType? _numericKeyboardType(dsv.Column column) {
+    switch (column.columnType) {
+      case ColumnType.COLUMN_TYPE_INT64:
+        return const TextInputType.numberWithOptions(signed: true);
+      case ColumnType.COLUMN_TYPE_UINT64:
+        return TextInputType.number;
+      case ColumnType.COLUMN_TYPE_FLOAT64:
+        return const TextInputType.numberWithOptions(
+          signed: true,
+          decimal: true,
+        );
+      default:
+        return null;
+    }
   }
 
   bool _isMultilineTextColumn(dsv.Column column) {
@@ -1852,7 +2390,7 @@ class _ModifyRowFormState extends State<_ModifyRowForm> {
         '${value.day.toString().padLeft(2, '0')}';
   }
 
-  String _modifyFormColumnLabel(dsv.Column column) {
+  String _rowFormColumnLabel(dsv.Column column) {
     final englishName = column.englishName.trim().isEmpty
         ? column.name
         : column.englishName.trim();

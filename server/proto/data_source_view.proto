@@ -164,6 +164,42 @@ message QueryViewResponse {
   uint64 total_count = 5; // 总记录数
 }
 
+message InsertToViewRequest {
+  string session_id = 1;
+  uint64 view_id = 2; // 相当于 table
+  map<string, StoreByDataType> data = 3; // key: column_name, value: column_values
+}
+
+message InsertToViewResponse {
+  int32 code = 1;
+  string message = 2;
+  uint64 inserted_count = 3;
+}
+
+message UpdateToViewRequest {
+  string session_id = 1;
+  uint64 view_id = 2; // 相当于 table
+  map<string, StoreByDataType> data = 3; // key: column_name, value: column_values
+}
+
+message UpdateToViewResponse {
+  int32 code = 1;
+  string message = 2;
+  uint64 updated_count = 3;
+}
+
+message DeleteToViewRequest {
+  string session_id = 1;
+  uint64 view_id = 2; // 相当于 table
+  map<string, StoreByDataType> data = 3; // key: column_name, value: column_values
+}
+
+message DeleteToViewResponse {
+  int32 code = 1;
+  string message = 2;
+  uint64 deleted_count = 3;
+}
+
 service DataSourceViewService {
   // @path=/api/v1/add_data_source_view
   rpc AddDataSourceView(AddDataSourceViewRequest) returns (AddDataSourceViewResponse) {}
@@ -182,4 +218,13 @@ service DataSourceViewService {
 
   // @path=/api/v1/query_view
   rpc QueryView(QueryViewRequest) returns (QueryViewResponse) {}
+
+  // @path=/api/v1/insert_to_view
+  rpc InsertToView(InsertToViewRequest) returns (InsertToViewResponse) {}
+
+  // @path=/api/v1/update_to_view
+  rpc UpdateToView(UpdateToViewRequest) returns (UpdateToViewResponse) {}
+
+  // @path=/api/v1/delete_to_view
+  rpc DeleteToView(DeleteToViewRequest) returns (DeleteToViewResponse) {}
 }

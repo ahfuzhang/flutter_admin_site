@@ -398,6 +398,11 @@ class QueryViewContext : ContextBase, QiWa.Common.IResettable, QiWa.KestrelWrap.
                 {
                     return (string.Empty, convErr);
                 }
+                if (f.Op == Operator.OPERATOR_LIKE || f.Op == Operator.OPERATOR_NOT_LIKE)
+                {
+                    // 模糊匹配：包装成 %str%；值仍通过参数化传入，只需转义 LIKE 的通配符
+                    val = BuildLikePattern((string)val!);
+                }
                 string pname = $"@f{i}";
                 sqlParams.Add((pname, val!));
                 sb.Append(ident).Append(' ').Append(opSql).Append(' ').Append(pname);
@@ -638,6 +643,24 @@ class QueryViewContext : ContextBase, QiWa.Common.IResettable, QiWa.KestrelWrap.
 
     // 对标识符（表名/列名）做反引号转义，防止注入
     private static string QuoteIdent(string name) => "`" + name.Replace("`", "``") + "`";
+
+    // 构建 LIKE 的模糊匹配 pattern：%str%。
+    // 用户输入中的 \ % _ 是 LIKE 的通配符/转义符，需要转义成字面量，避免用户输入干扰匹配语义
+    private static string BuildLikePattern(string raw)
+    {
+        var sb = new StringBuilder(raw.Length + 4);
+        sb.Append('%');
+        foreach (var ch in raw)
+        {
+            if (ch == '\\' || ch == '%' || ch == '_')
+            {
+                sb.Append('\\');
+            }
+            sb.Append(ch);
+        }
+        sb.Append('%');
+        return sb.ToString();
+    }
 
     // 构建 count sql（不含 limit）
     private static string BuildCountSql(string table, string whereClause)

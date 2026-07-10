@@ -542,6 +542,140 @@ class RemoveMenuResponse extends $pb.GeneratedMessage {
   void clearMessage() => $_clearField(2);
 }
 
+class ModifyMenuRequest extends $pb.GeneratedMessage {
+  factory ModifyMenuRequest({
+    $core.String? sessionId,
+    Menu? menu,
+  }) {
+    final result = create();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (menu != null) result.menu = menu;
+    return result;
+  }
+
+  ModifyMenuRequest._();
+
+  factory ModifyMenuRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ModifyMenuRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ModifyMenuRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..aOM<Menu>(2, _omitFieldNames ? '' : 'menu', subBuilder: Menu.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ModifyMenuRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ModifyMenuRequest copyWith(void Function(ModifyMenuRequest) updates) =>
+      super.copyWith((message) => updates(message as ModifyMenuRequest))
+          as ModifyMenuRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ModifyMenuRequest create() => ModifyMenuRequest._();
+  @$core.override
+  ModifyMenuRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ModifyMenuRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ModifyMenuRequest>(create);
+  static ModifyMenuRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  Menu get menu => $_getN(1);
+  @$pb.TagNumber(2)
+  set menu(Menu value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMenu() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMenu() => $_clearField(2);
+  @$pb.TagNumber(2)
+  Menu ensureMenu() => $_ensure(1);
+}
+
+class ModifyMenuResponse extends $pb.GeneratedMessage {
+  factory ModifyMenuResponse({
+    $core.int? code,
+    $core.String? message,
+  }) {
+    final result = create();
+    if (code != null) result.code = code;
+    if (message != null) result.message = message;
+    return result;
+  }
+
+  ModifyMenuResponse._();
+
+  factory ModifyMenuResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ModifyMenuResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ModifyMenuResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'code')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ModifyMenuResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ModifyMenuResponse copyWith(void Function(ModifyMenuResponse) updates) =>
+      super.copyWith((message) => updates(message as ModifyMenuResponse))
+          as ModifyMenuResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ModifyMenuResponse create() => ModifyMenuResponse._();
+  @$core.override
+  ModifyMenuResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ModifyMenuResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ModifyMenuResponse>(create);
+  static ModifyMenuResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get code => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set code($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCode() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+}
+
 class LoadMenuTreeRequest extends $pb.GeneratedMessage {
   factory LoadMenuTreeRequest({
     $core.String? sessionId,
@@ -811,6 +945,12 @@ class MenuServiceApi {
           $pb.ClientContext? ctx, RemoveMenuRequest request) =>
       _client.invoke<RemoveMenuResponse>(
           ctx, 'MenuService', 'RemoveMenu', request, RemoveMenuResponse());
+
+  /// @path=/api/v1/modify_menu
+  $async.Future<ModifyMenuResponse> modifyMenu(
+          $pb.ClientContext? ctx, ModifyMenuRequest request) =>
+      _client.invoke<ModifyMenuResponse>(
+          ctx, 'MenuService', 'ModifyMenu', request, ModifyMenuResponse());
 
   /// @path=/api/v1/load_menu_tree
   $async.Future<LoadMenuTreeResponse> loadMenuTree(

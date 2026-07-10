@@ -353,6 +353,90 @@ public partial class DataSourceViewService  // 这里是 service 的名字
                     }
                 }
                 break;
+            case "/csharp_backend.DataSourceViewService/InsertToView":
+                {
+                    Interlocked.Increment(ref Counters.InsertToView.RequestTotal);
+                    InsertToViewContext ctx = InsertToViewContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        InsertToViewContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallGrpcMethod<InsertToViewContext, ReadonlyInsertToViewRequest>(
+                        context,
+                        ctx,
+                        Counters.InsertToView,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyInsertToViewRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<InsertToViewResponse>(ref ctx.Response);
+                        }
+                    ).ConfigureAwait(true);
+                    if (err.Err())
+                    {
+                        return;
+                    }
+                }
+                break;
+            case "/csharp_backend.DataSourceViewService/UpdateToView":
+                {
+                    Interlocked.Increment(ref Counters.UpdateToView.RequestTotal);
+                    UpdateToViewContext ctx = UpdateToViewContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        UpdateToViewContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallGrpcMethod<UpdateToViewContext, ReadonlyUpdateToViewRequest>(
+                        context,
+                        ctx,
+                        Counters.UpdateToView,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyUpdateToViewRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<UpdateToViewResponse>(ref ctx.Response);
+                        }
+                    ).ConfigureAwait(true);
+                    if (err.Err())
+                    {
+                        return;
+                    }
+                }
+                break;
+            case "/csharp_backend.DataSourceViewService/DeleteToView":
+                {
+                    Interlocked.Increment(ref Counters.DeleteToView.RequestTotal);
+                    DeleteToViewContext ctx = DeleteToViewContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        DeleteToViewContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallGrpcMethod<DeleteToViewContext, ReadonlyDeleteToViewRequest>(
+                        context,
+                        ctx,
+                        Counters.DeleteToView,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyDeleteToViewRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<DeleteToViewResponse>(ref ctx.Response);
+                        }
+                    ).ConfigureAwait(true);
+                    if (err.Err())
+                    {
+                        return;
+                    }
+                }
+                break;
             default:
                 // 多个 service 如何处理?
                 context.Response.StatusCode = 404;

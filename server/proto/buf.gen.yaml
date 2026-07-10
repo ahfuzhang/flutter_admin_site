@@ -1,5 +1,6 @@
 version: v2
 plugins:
-  - remote: buf.build/protocolbuffers/dart
+  - local: protoc-gen-dart
+    #remote: buf.build/protocolbuffers/dart
     #out: ../generated/dart
     out: ../../lib/generated/

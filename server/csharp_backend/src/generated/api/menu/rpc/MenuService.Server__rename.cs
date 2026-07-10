@@ -81,12 +81,14 @@ public class APICounters : QiWa.Metrics.IMetricFormatter
     }
 }
 
+// todo: 支持多个 service
 public class MenuServiceCounters : QiWa.Metrics.IMetricFormatter
 {
 
     public APICounters AddMenu = new APICounters("MenuService", "AddMenu");
     public APICounters ListMenu = new APICounters("MenuService", "ListMenu");
     public APICounters RemoveMenu = new APICounters("MenuService", "RemoveMenu");
+    public APICounters ModifyMenu = new APICounters("MenuService", "ModifyMenu");
     public APICounters LoadMenuTree = new APICounters("MenuService", "LoadMenuTree");
 
     public void ToPrometheusText(ref RentedBuffer buf)
@@ -94,6 +96,7 @@ public class MenuServiceCounters : QiWa.Metrics.IMetricFormatter
         AddMenu.ToPrometheusText(ref buf);
         ListMenu.ToPrometheusText(ref buf);
         RemoveMenu.ToPrometheusText(ref buf);
+        ModifyMenu.ToPrometheusText(ref buf);
         LoadMenuTree.ToPrometheusText(ref buf);
     }
 
@@ -102,6 +105,7 @@ public class MenuServiceCounters : QiWa.Metrics.IMetricFormatter
         AddMenu.Sum(dst.AddMenu);
         ListMenu.Sum(dst.ListMenu);
         RemoveMenu.Sum(dst.RemoveMenu);
+        ModifyMenu.Sum(dst.ModifyMenu);
         LoadMenuTree.Sum(dst.LoadMenuTree);
     }
 }
@@ -118,6 +122,10 @@ public partial class MenuService // 这里是 service 的名字
     );
     internal static readonly DefaultObjectPool<RemoveMenuContext> RemoveMenuContextPool = new DefaultObjectPool<RemoveMenuContext>(
         new ContextObjectPolicy<RemoveMenuContext>(),
+        maximumRetained: ServerConfig.MaxCocurrentCount
+    );
+    internal static readonly DefaultObjectPool<ModifyMenuContext> ModifyMenuContextPool = new DefaultObjectPool<ModifyMenuContext>(
+        new ContextObjectPolicy<ModifyMenuContext>(),
         maximumRetained: ServerConfig.MaxCocurrentCount
     );
     internal static readonly DefaultObjectPool<LoadMenuTreeContext> LoadMenuTreeContextPool = new DefaultObjectPool<LoadMenuTreeContext>(
@@ -356,6 +364,36 @@ public partial class MenuService // 这里是 service 的名字
         }
         return (responseBytes, default);
     }
+    public static async Task<(byte[]?, Error)> ModifyMenu(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.ModifyMenu.RequestTotal);
+        ModifyMenuContext ctx = ModifyMenuContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            ModifyMenuContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<ModifyMenuContext, ReadonlyModifyMenuRequest>(
+            context,
+            ctx,
+            Counters.ModifyMenu,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyModifyMenuRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<ModifyMenuResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
     public static async Task<(byte[]?, Error)> LoadMenuTree(HttpContext context)
     {
         byte[]? responseBytes;
@@ -395,6 +433,8 @@ public partial class MenuService // 这里是 service 的名字
         { "/api/v1/list_menu", ListMenu },
         { "/MenuService/RemoveMenu", RemoveMenu },
         { "/api/v1/remove_menu", RemoveMenu },
+        { "/MenuService/ModifyMenu", ModifyMenu },
+        { "/api/v1/modify_menu", ModifyMenu },
         { "/MenuService/LoadMenuTree", LoadMenuTree },
         { "/api/v1/load_menu_tree", LoadMenuTree },
     };
@@ -414,6 +454,9 @@ public partial class MenuService // 这里是 service 的名字
             case "/MenuService/RemoveMenu":
             case "/api/v1/remove_menu":
                 return await RemoveMenu(context);
+            case "/MenuService/ModifyMenu":
+            case "/api/v1/modify_menu":
+                return await ModifyMenu(context);
             case "/MenuService/LoadMenuTree":
             case "/api/v1/load_menu_tree":
                 return await LoadMenuTree(context);

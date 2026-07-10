@@ -133,6 +133,41 @@ final $typed_data.Uint8List removeMenuResponseDescriptor = $convert.base64Decode
     'ChJSZW1vdmVNZW51UmVzcG9uc2USEgoEY29kZRgBIAEoBVIEY29kZRIYCgdtZXNzYWdlGAIgAS'
     'gJUgdtZXNzYWdl');
 
+@$core.Deprecated('Use modifyMenuRequestDescriptor instead')
+const ModifyMenuRequest$json = {
+  '1': 'ModifyMenuRequest',
+  '2': [
+    {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
+    {
+      '1': 'menu',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.csharp_backend.Menu',
+      '10': 'menu'
+    },
+  ],
+};
+
+/// Descriptor for `ModifyMenuRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List modifyMenuRequestDescriptor = $convert.base64Decode(
+    'ChFNb2RpZnlNZW51UmVxdWVzdBIdCgpzZXNzaW9uX2lkGAEgASgJUglzZXNzaW9uSWQSKAoEbW'
+    'VudRgCIAEoCzIULmNzaGFycF9iYWNrZW5kLk1lbnVSBG1lbnU=');
+
+@$core.Deprecated('Use modifyMenuResponseDescriptor instead')
+const ModifyMenuResponse$json = {
+  '1': 'ModifyMenuResponse',
+  '2': [
+    {'1': 'code', '3': 1, '4': 1, '5': 5, '10': 'code'},
+    {'1': 'message', '3': 2, '4': 1, '5': 9, '10': 'message'},
+  ],
+};
+
+/// Descriptor for `ModifyMenuResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List modifyMenuResponseDescriptor = $convert.base64Decode(
+    'ChJNb2RpZnlNZW51UmVzcG9uc2USEgoEY29kZRgBIAEoBVIEY29kZRIYCgdtZXNzYWdlGAIgAS'
+    'gJUgdtZXNzYWdl');
+
 @$core.Deprecated('Use loadMenuTreeRequestDescriptor instead')
 const LoadMenuTreeRequest$json = {
   '1': 'LoadMenuTreeRequest',
@@ -217,6 +252,12 @@ const $core.Map<$core.String, $core.dynamic> MenuServiceBase$json = {
       '4': {}
     },
     {
+      '1': 'ModifyMenu',
+      '2': '.csharp_backend.ModifyMenuRequest',
+      '3': '.csharp_backend.ModifyMenuResponse',
+      '4': {}
+    },
+    {
       '1': 'LoadMenuTree',
       '2': '.csharp_backend.LoadMenuTreeRequest',
       '3': '.csharp_backend.LoadMenuTreeResponse',
@@ -235,6 +276,8 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.csharp_backend.ListMenuResponse': ListMenuResponse$json,
   '.csharp_backend.RemoveMenuRequest': RemoveMenuRequest$json,
   '.csharp_backend.RemoveMenuResponse': RemoveMenuResponse$json,
+  '.csharp_backend.ModifyMenuRequest': ModifyMenuRequest$json,
+  '.csharp_backend.ModifyMenuResponse': ModifyMenuResponse$json,
   '.csharp_backend.LoadMenuTreeRequest': LoadMenuTreeRequest$json,
   '.csharp_backend.LoadMenuTreeResponse': LoadMenuTreeResponse$json,
   '.csharp_backend.MenuTreeNode': MenuTreeNode$json,
@@ -246,6 +289,7 @@ final $typed_data.Uint8List menuServiceDescriptor = $convert.base64Decode(
     'QaHy5jc2hhcnBfYmFja2VuZC5BZGRNZW51UmVzcG9uc2UiABJPCghMaXN0TWVudRIfLmNzaGFy'
     'cF9iYWNrZW5kLkxpc3RNZW51UmVxdWVzdBogLmNzaGFycF9iYWNrZW5kLkxpc3RNZW51UmVzcG'
     '9uc2UiABJVCgpSZW1vdmVNZW51EiEuY3NoYXJwX2JhY2tlbmQuUmVtb3ZlTWVudVJlcXVlc3Qa'
-    'Ii5jc2hhcnBfYmFja2VuZC5SZW1vdmVNZW51UmVzcG9uc2UiABJbCgxMb2FkTWVudVRyZWUSIy'
-    '5jc2hhcnBfYmFja2VuZC5Mb2FkTWVudVRyZWVSZXF1ZXN0GiQuY3NoYXJwX2JhY2tlbmQuTG9h'
-    'ZE1lbnVUcmVlUmVzcG9uc2UiAA==');
+    'Ii5jc2hhcnBfYmFja2VuZC5SZW1vdmVNZW51UmVzcG9uc2UiABJVCgpNb2RpZnlNZW51EiEuY3'
+    'NoYXJwX2JhY2tlbmQuTW9kaWZ5TWVudVJlcXVlc3QaIi5jc2hhcnBfYmFja2VuZC5Nb2RpZnlN'
+    'ZW51UmVzcG9uc2UiABJbCgxMb2FkTWVudVRyZWUSIy5jc2hhcnBfYmFja2VuZC5Mb2FkTWVudV'
+    'RyZWVSZXF1ZXN0GiQuY3NoYXJwX2JhY2tlbmQuTG9hZE1lbnVUcmVlUmVzcG9uc2UiAA==');

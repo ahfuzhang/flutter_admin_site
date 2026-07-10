@@ -27,6 +27,8 @@ abstract class MenuServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $0.ListMenuRequest request);
   $async.Future<$0.RemoveMenuResponse> removeMenu(
       $pb.ServerContext ctx, $0.RemoveMenuRequest request);
+  $async.Future<$0.ModifyMenuResponse> modifyMenu(
+      $pb.ServerContext ctx, $0.ModifyMenuRequest request);
   $async.Future<$0.LoadMenuTreeResponse> loadMenuTree(
       $pb.ServerContext ctx, $0.LoadMenuTreeRequest request);
 
@@ -38,6 +40,8 @@ abstract class MenuServiceBase extends $pb.GeneratedService {
         return $0.ListMenuRequest();
       case 'RemoveMenu':
         return $0.RemoveMenuRequest();
+      case 'ModifyMenu':
+        return $0.ModifyMenuRequest();
       case 'LoadMenuTree':
         return $0.LoadMenuTreeRequest();
       default:
@@ -54,6 +58,8 @@ abstract class MenuServiceBase extends $pb.GeneratedService {
         return listMenu(ctx, request as $0.ListMenuRequest);
       case 'RemoveMenu':
         return removeMenu(ctx, request as $0.RemoveMenuRequest);
+      case 'ModifyMenu':
+        return modifyMenu(ctx, request as $0.ModifyMenuRequest);
       case 'LoadMenuTree':
         return loadMenuTree(ctx, request as $0.LoadMenuTreeRequest);
       default:

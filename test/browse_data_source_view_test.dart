@@ -569,4 +569,420 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('add and modify forms follow column definitions', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1600);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+
+    final client = MockClient((request) async {
+      final response = dsv.QueryViewResponse(
+        totalCount: $fixnum.Int64.ONE,
+        data: {
+          'id': dsv.StoreByDataType(uint64Values: [$fixnum.Int64(11)]),
+          'name': dsv.StoreByDataType(stringValues: const ['Alice']),
+          'is_active': dsv.StoreByDataType(boolValues: const [true]),
+        }.entries,
+        defines: dsv.View(
+          table: 'users',
+          columns: [
+            dsv.Column(
+              name: 'id',
+              englishName: 'ID',
+              columnType: dsv.ColumnType.COLUMN_TYPE_UINT64,
+              bitFlags: $fixnum.Int64(
+                dsv.ColumnBitFlag.COLUMN_BIT_FLAG_PRIMARY_KEY.value |
+                    dsv.ColumnBitFlag.COLUMN_BIT_FLAG_AUTO_INCREMENT.value,
+              ),
+            ),
+            dsv.Column(
+              name: 'name',
+              englishName: 'Name',
+              columnType: dsv.ColumnType.COLUMN_TYPE_STRING,
+            ),
+            dsv.Column(
+              name: 'is_active',
+              englishName: 'Active',
+              columnType: dsv.ColumnType.COLUMN_TYPE_BOOL,
+            ),
+          ],
+        ),
+      );
+      return http.Response.bytes(
+        response.writeToBuffer(),
+        200,
+        headers: const {'content-type': 'application/protobuf'},
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BrowseDataSourceViewPage(
+            session: session,
+            viewId: $fixnum.Int64(42),
+            client: client,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Add form: the auto-increment primary key has no input field.
+    await tester.tap(find.byKey(const ValueKey('add-row-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add row'), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-row-field-id')), findsNothing);
+    expect(find.byKey(const ValueKey('add-row-field-name')), findsOneWidget);
+    final addBoolField = tester.widget<SwitchListTile>(
+      find.byKey(const ValueKey('add-row-field-is_active')),
+    );
+    expect(addBoolField.value, isFalse);
+    expect(addBoolField.onChanged, isNotNull);
+    expect(find.byKey(const ValueKey('add-row-submit')), findsOneWidget);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add row'), findsNothing);
+
+    // Modify form: the primary key is shown but disabled.
+    final firstRow = find.byKey(const ValueKey('browse-grid-row-0'));
+    await tester.tap(firstRow);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(firstRow);
+    await tester.pumpAndSettle();
+    expect(find.text('Modify row'), findsOneWidget);
+
+    final idField = tester.widget<TextFormField>(
+      find.byKey(const ValueKey('modify-row-field-id')),
+    );
+    expect(idField.enabled, isFalse);
+    expect(idField.controller!.text, '11');
+
+    final nameField = tester.widget<TextFormField>(
+      find.byKey(const ValueKey('modify-row-field-name')),
+    );
+    expect(nameField.enabled, isTrue);
+    expect(nameField.controller!.text, 'Alice');
+
+    final modifyBoolField = tester.widget<SwitchListTile>(
+      find.byKey(const ValueKey('modify-row-field-is_active')),
+    );
+    expect(modifyBoolField.value, isTrue);
+    expect(modifyBoolField.onChanged, isNotNull);
+    expect(find.byKey(const ValueKey('modify-row-submit')), findsOneWidget);
+  });
+
+  testWidgets('inserts a row, reports the count, and refreshes', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1600);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+
+    var queryCount = 0;
+    final inserts = <dsv.InsertToViewRequest>[];
+    final client = MockClient((request) async {
+      if (request.url.path == '/admin/api/v1/insert_to_view') {
+        inserts.add(dsv.InsertToViewRequest.fromBuffer(request.bodyBytes));
+        final response = dsv.InsertToViewResponse(
+          insertedCount: $fixnum.Int64.ONE,
+        );
+        return http.Response.bytes(
+          response.writeToBuffer(),
+          200,
+          headers: const {'content-type': 'application/protobuf'},
+        );
+      }
+
+      expect(request.url.path, '/admin/api/v1/query_view');
+      queryCount++;
+      final response = dsv.QueryViewResponse(
+        totalCount: $fixnum.Int64.ONE,
+        data: {
+          'id': dsv.StoreByDataType(uint64Values: [$fixnum.Int64(11)]),
+          'name': dsv.StoreByDataType(stringValues: const ['Alice']),
+          'is_active': dsv.StoreByDataType(boolValues: const [true]),
+        }.entries,
+        defines: dsv.View(
+          table: 'users',
+          columns: [
+            dsv.Column(
+              name: 'id',
+              englishName: 'ID',
+              columnType: dsv.ColumnType.COLUMN_TYPE_UINT64,
+              bitFlags: $fixnum.Int64(
+                dsv.ColumnBitFlag.COLUMN_BIT_FLAG_PRIMARY_KEY.value |
+                    dsv.ColumnBitFlag.COLUMN_BIT_FLAG_AUTO_INCREMENT.value,
+              ),
+            ),
+            dsv.Column(
+              name: 'name',
+              englishName: 'Name',
+              columnType: dsv.ColumnType.COLUMN_TYPE_STRING,
+            ),
+            dsv.Column(
+              name: 'is_active',
+              englishName: 'Active',
+              columnType: dsv.ColumnType.COLUMN_TYPE_BOOL,
+            ),
+          ],
+        ),
+      );
+      return http.Response.bytes(
+        response.writeToBuffer(),
+        200,
+        headers: const {'content-type': 'application/protobuf'},
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BrowseDataSourceViewPage(
+            session: session,
+            viewId: $fixnum.Int64(42),
+            client: client,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(queryCount, 1);
+
+    await tester.tap(find.byKey(const ValueKey('add-row-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add row'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('add-row-field-name')),
+      'Bob',
+    );
+    await tester.tap(find.byKey(const ValueKey('add-row-field-is_active')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('add-row-submit')));
+    await tester.pumpAndSettle();
+
+    // Dialog closes, the count is surfaced, and the grid re-queries.
+    expect(find.text('Add row'), findsNothing);
+    expect(inserts, hasLength(1));
+    expect(inserts.single.sessionId, 'session-123');
+    expect(inserts.single.viewId, $fixnum.Int64(42));
+    // Auto-increment primary key is not part of the submitted data.
+    expect(inserts.single.data.containsKey('id'), isFalse);
+    expect(inserts.single.data['name']!.stringValues, const ['Bob']);
+    expect(inserts.single.data['is_active']!.boolValues, const [true]);
+    expect(find.text('Inserted 1 row'), findsOneWidget);
+    expect(queryCount, 2);
+  });
+
+  testWidgets('updates a row with its primary key and refreshes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 1600);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+
+    var queryCount = 0;
+    final updates = <dsv.UpdateToViewRequest>[];
+    final client = MockClient((request) async {
+      if (request.url.path == '/admin/api/v1/update_to_view') {
+        updates.add(dsv.UpdateToViewRequest.fromBuffer(request.bodyBytes));
+        final response = dsv.UpdateToViewResponse(
+          updatedCount: $fixnum.Int64.ONE,
+        );
+        return http.Response.bytes(
+          response.writeToBuffer(),
+          200,
+          headers: const {'content-type': 'application/protobuf'},
+        );
+      }
+
+      expect(request.url.path, '/admin/api/v1/query_view');
+      queryCount++;
+      final response = dsv.QueryViewResponse(
+        totalCount: $fixnum.Int64.ONE,
+        data: {
+          'id': dsv.StoreByDataType(uint64Values: [$fixnum.Int64(11)]),
+          'name': dsv.StoreByDataType(stringValues: const ['Alice']),
+          'is_active': dsv.StoreByDataType(boolValues: const [true]),
+        }.entries,
+        defines: dsv.View(
+          table: 'users',
+          columns: [
+            dsv.Column(
+              name: 'id',
+              englishName: 'ID',
+              columnType: dsv.ColumnType.COLUMN_TYPE_UINT64,
+              bitFlags: $fixnum.Int64(
+                dsv.ColumnBitFlag.COLUMN_BIT_FLAG_PRIMARY_KEY.value,
+              ),
+            ),
+            dsv.Column(
+              name: 'name',
+              englishName: 'Name',
+              columnType: dsv.ColumnType.COLUMN_TYPE_STRING,
+            ),
+            dsv.Column(
+              name: 'is_active',
+              englishName: 'Active',
+              columnType: dsv.ColumnType.COLUMN_TYPE_BOOL,
+            ),
+          ],
+        ),
+      );
+      return http.Response.bytes(
+        response.writeToBuffer(),
+        200,
+        headers: const {'content-type': 'application/protobuf'},
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: BrowseDataSourceViewPage(
+            session: session,
+            viewId: $fixnum.Int64(42),
+            client: client,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(queryCount, 1);
+
+    // The grid already holds every column, so opening the form needs no query.
+    final firstRow = find.byKey(const ValueKey('browse-grid-row-0'));
+    await tester.tap(firstRow);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(firstRow);
+    await tester.pumpAndSettle();
+    expect(find.text('Modify row'), findsOneWidget);
+    expect(queryCount, 1);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('modify-row-field-name')),
+      'Alice II',
+    );
+    await tester.tap(find.byKey(const ValueKey('modify-row-submit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Modify row'), findsNothing);
+    expect(updates, hasLength(1));
+    expect(updates.single.sessionId, 'session-123');
+    expect(updates.single.viewId, $fixnum.Int64(42));
+    // The primary key must be submitted so the backend can locate the row.
+    expect(updates.single.data['id']!.uint64Values, [$fixnum.Int64(11)]);
+    expect(updates.single.data['name']!.stringValues, const ['Alice II']);
+    expect(updates.single.data['is_active']!.boolValues, const [true]);
+    expect(find.text('Updated 1 row'), findsOneWidget);
+    expect(queryCount, 2);
+  });
+
+  testWidgets('deletes selected rows by primary key and refreshes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 1600);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+
+    var queryCount = 0;
+    final deletes = <dsv.DeleteToViewRequest>[];
+    final client = MockClient((request) async {
+      if (request.url.path == '/admin/api/v1/delete_to_view') {
+        deletes.add(dsv.DeleteToViewRequest.fromBuffer(request.bodyBytes));
+        final response = dsv.DeleteToViewResponse(
+          deletedCount: $fixnum.Int64(2),
+        );
+        return http.Response.bytes(
+          response.writeToBuffer(),
+          200,
+          headers: const {'content-type': 'application/protobuf'},
+        );
+      }
+
+      expect(request.url.path, '/admin/api/v1/query_view');
+      queryCount++;
+      final response = dsv.QueryViewResponse(
+        totalCount: $fixnum.Int64(2),
+        data: {
+          'id': dsv.StoreByDataType(
+            uint64Values: [$fixnum.Int64(11), $fixnum.Int64(12)],
+          ),
+          'name': dsv.StoreByDataType(stringValues: const ['Alice', 'Bob']),
+        }.entries,
+        defines: dsv.View(
+          table: 'users',
+          columns: [
+            dsv.Column(
+              name: 'id',
+              englishName: 'ID',
+              columnType: dsv.ColumnType.COLUMN_TYPE_UINT64,
+              bitFlags: $fixnum.Int64(
+                dsv.ColumnBitFlag.COLUMN_BIT_FLAG_PRIMARY_KEY.value,
+              ),
+            ),
+            dsv.Column(
+              name: 'name',
+              englishName: 'Name',
+              columnType: dsv.ColumnType.COLUMN_TYPE_STRING,
+            ),
+          ],
+        ),
+      );
+      return http.Response.bytes(
+        response.writeToBuffer(),
+        200,
+        headers: const {'content-type': 'application/protobuf'},
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 900,
+            height: 700,
+            child: BrowseDataSourceViewPage(
+              session: session,
+              viewId: $fixnum.Int64(42),
+              client: client,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(queryCount, 1);
+
+    // No selection yet: the delete button is disabled.
+    final deleteButton = find.byKey(const ValueKey('delete-selected-rows'));
+    expect(
+      tester.widget<FilledButton>(deleteButton).onPressed,
+      isNull,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('browse-grid-select-all')));
+    await tester.pump();
+    expect(find.text('Delete (2)'), findsOneWidget);
+
+    await tester.ensureVisible(deleteButton);
+    await tester.tap(deleteButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete rows'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('confirm-delete-rows')));
+    await tester.pumpAndSettle();
+
+    expect(deletes, hasLength(1));
+    expect(deletes.single.sessionId, 'session-123');
+    expect(deletes.single.viewId, $fixnum.Int64(42));
+    expect(deletes.single.data.containsKey('name'), isFalse);
+    expect(deletes.single.data['id']!.uint64Values, [
+      $fixnum.Int64(11),
+      $fixnum.Int64(12),
+    ]);
+    expect(find.text('Deleted 2 rows'), findsOneWidget);
+    expect(queryCount, 2);
+  });
 }

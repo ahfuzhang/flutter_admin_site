@@ -269,6 +269,34 @@ public partial class MenuService  // 这里是 service 的名字
                     }
                 }
                 break;
+            case "/csharp_backend.MenuService/ModifyMenu":
+                {
+                    Interlocked.Increment(ref Counters.ModifyMenu.RequestTotal);
+                    ModifyMenuContext ctx = ModifyMenuContextPool.Get();
+                    using var _ = new QiWa.Helper.ScopeGuard(() =>
+                    {
+                        ModifyMenuContextPool.Return(ctx);
+                        //todo: 上报处理时间
+                    });
+                    (responseBytes, err) = await CallGrpcMethod<ModifyMenuContext, ReadonlyModifyMenuRequest>(
+                        context,
+                        ctx,
+                        Counters.ModifyMenu,
+                        (byte[] reqRequest) =>
+                        {
+                            return ctx.Decode<ReadonlyModifyMenuRequest>(reqRequest, ref ctx.Request);
+                        },
+                        () =>
+                        {
+                            return ctx.Encode<ModifyMenuResponse>(ref ctx.Response);
+                        }
+                    ).ConfigureAwait(true);
+                    if (err.Err())
+                    {
+                        return;
+                    }
+                }
+                break;
             case "/csharp_backend.MenuService/LoadMenuTree":
                 {
                     Interlocked.Increment(ref Counters.LoadMenuTree.RequestTotal);

@@ -91,6 +91,9 @@ public class DataSourceViewServiceCounters : QiWa.Metrics.IMetricFormatter
     public APICounters RemoveDataSourceView = new APICounters("DataSourceViewService", "RemoveDataSourceView");
     public APICounters QueryTableMeta = new APICounters("DataSourceViewService", "QueryTableMeta");
     public APICounters QueryView = new APICounters("DataSourceViewService", "QueryView");
+    public APICounters InsertToView = new APICounters("DataSourceViewService", "InsertToView");
+    public APICounters UpdateToView = new APICounters("DataSourceViewService", "UpdateToView");
+    public APICounters DeleteToView = new APICounters("DataSourceViewService", "DeleteToView");
 
     public void ToPrometheusText(ref RentedBuffer buf)
     {
@@ -100,6 +103,9 @@ public class DataSourceViewServiceCounters : QiWa.Metrics.IMetricFormatter
         RemoveDataSourceView.ToPrometheusText(ref buf);
         QueryTableMeta.ToPrometheusText(ref buf);
         QueryView.ToPrometheusText(ref buf);
+        InsertToView.ToPrometheusText(ref buf);
+        UpdateToView.ToPrometheusText(ref buf);
+        DeleteToView.ToPrometheusText(ref buf);
     }
 
     public void Sum(DataSourceViewServiceCounters dst)
@@ -110,6 +116,9 @@ public class DataSourceViewServiceCounters : QiWa.Metrics.IMetricFormatter
         RemoveDataSourceView.Sum(dst.RemoveDataSourceView);
         QueryTableMeta.Sum(dst.QueryTableMeta);
         QueryView.Sum(dst.QueryView);
+        InsertToView.Sum(dst.InsertToView);
+        UpdateToView.Sum(dst.UpdateToView);
+        DeleteToView.Sum(dst.DeleteToView);
     }
 }
 
@@ -137,6 +146,18 @@ public partial class DataSourceViewService // 这里是 service 的名字
     );
     internal static readonly DefaultObjectPool<QueryViewContext> QueryViewContextPool = new DefaultObjectPool<QueryViewContext>(
         new ContextObjectPolicy<QueryViewContext>(),
+        maximumRetained: ServerConfig.MaxCocurrentCount
+    );
+    internal static readonly DefaultObjectPool<InsertToViewContext> InsertToViewContextPool = new DefaultObjectPool<InsertToViewContext>(
+        new ContextObjectPolicy<InsertToViewContext>(),
+        maximumRetained: ServerConfig.MaxCocurrentCount
+    );
+    internal static readonly DefaultObjectPool<UpdateToViewContext> UpdateToViewContextPool = new DefaultObjectPool<UpdateToViewContext>(
+        new ContextObjectPolicy<UpdateToViewContext>(),
+        maximumRetained: ServerConfig.MaxCocurrentCount
+    );
+    internal static readonly DefaultObjectPool<DeleteToViewContext> DeleteToViewContextPool = new DefaultObjectPool<DeleteToViewContext>(
+        new ContextObjectPolicy<DeleteToViewContext>(),
         maximumRetained: ServerConfig.MaxCocurrentCount
     );
 
@@ -461,6 +482,96 @@ public partial class DataSourceViewService // 这里是 service 的名字
         }
         return (responseBytes, default);
     }
+    public static async Task<(byte[]?, Error)> InsertToView(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.InsertToView.RequestTotal);
+        InsertToViewContext ctx = InsertToViewContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            InsertToViewContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<InsertToViewContext, ReadonlyInsertToViewRequest>(
+            context,
+            ctx,
+            Counters.InsertToView,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyInsertToViewRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<InsertToViewResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+    public static async Task<(byte[]?, Error)> UpdateToView(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.UpdateToView.RequestTotal);
+        UpdateToViewContext ctx = UpdateToViewContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            UpdateToViewContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<UpdateToViewContext, ReadonlyUpdateToViewRequest>(
+            context,
+            ctx,
+            Counters.UpdateToView,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyUpdateToViewRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<UpdateToViewResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
+    public static async Task<(byte[]?, Error)> DeleteToView(HttpContext context)
+    {
+        byte[]? responseBytes;
+        Error err;
+        Interlocked.Increment(ref Counters.DeleteToView.RequestTotal);
+        DeleteToViewContext ctx = DeleteToViewContextPool.Get();
+        using var _ = new QiWa.Helper.ScopeGuard(() =>
+        {
+            DeleteToViewContextPool.Return(ctx);
+            //todo: 上报处理时间
+        });
+        (responseBytes, err) = await CallMethod<DeleteToViewContext, ReadonlyDeleteToViewRequest>(
+            context,
+            ctx,
+            Counters.DeleteToView,
+            (byte[] reqRequest) =>
+            {
+                return ctx.Decode<ReadonlyDeleteToViewRequest>(reqRequest, ref ctx.Request);
+            },
+            () =>
+            {
+                return ctx.Encode<DeleteToViewResponse>(ref ctx.Response);
+            }
+        );
+        if (err.Err())
+        {
+            return (responseBytes, err);
+        }
+        return (responseBytes, default);
+    }
 
     public static readonly Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>> PathToMethodMap = new Dictionary<string, Func<HttpContext, Task<(byte[]?, Error)>>>()
     {
@@ -476,6 +587,12 @@ public partial class DataSourceViewService // 这里是 service 的名字
         { "/api/v1/query_table_meta", QueryTableMeta },
         { "/DataSourceViewService/QueryView", QueryView },
         { "/api/v1/query_view", QueryView },
+        { "/DataSourceViewService/InsertToView", InsertToView },
+        { "/api/v1/insert_to_view", InsertToView },
+        { "/DataSourceViewService/UpdateToView", UpdateToView },
+        { "/api/v1/update_to_view", UpdateToView },
+        { "/DataSourceViewService/DeleteToView", DeleteToView },
+        { "/api/v1/delete_to_view", DeleteToView },
     };
 
     public static string? PathPrefix;
@@ -502,6 +619,15 @@ public partial class DataSourceViewService // 这里是 service 的名字
             case "/DataSourceViewService/QueryView":
             case "/api/v1/query_view":
                 return await QueryView(context);
+            case "/DataSourceViewService/InsertToView":
+            case "/api/v1/insert_to_view":
+                return await InsertToView(context);
+            case "/DataSourceViewService/UpdateToView":
+            case "/api/v1/update_to_view":
+                return await UpdateToView(context);
+            case "/DataSourceViewService/DeleteToView":
+            case "/api/v1/delete_to_view":
+                return await DeleteToView(context);
             default:
                 // 多个 service 的时候，直接连续调用多个 Route 函数。上层根据是否返回 404 来知道有没有命中路径
                 return (null, new Error(code: 404, message:""));

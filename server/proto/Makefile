@@ -88,3 +88,6 @@ all: generate generate_api generate_dart
 stop:
 	kill -term $(shell ps -e -o pid,args | grep -i "dotnet run" | grep -v "grep" | awk '{print $$1}')
 	
+install:
+	dart pub global activate protoc_plugin
+		

@@ -19,10 +19,10 @@ class MenuSidebar extends StatefulWidget {
   final void Function(MenuTreeNode node) onSelected;
 
   @override
-  State<MenuSidebar> createState() => _MenuSidebarState();
+  State<MenuSidebar> createState() => MenuSidebarState();
 }
 
-class _MenuSidebarState extends State<MenuSidebar> {
+class MenuSidebarState extends State<MenuSidebar> {
   MenuTreeNode? _root;
   bool _loading = false;
   String? _error;
@@ -33,6 +33,9 @@ class _MenuSidebarState extends State<MenuSidebar> {
     super.initState();
     _loadTree();
   }
+
+  // Reloads the menu tree from the server and re-renders it.
+  Future<void> reload() => _loadTree();
 
   Future<void> _loadTree() async {
     setState(() {

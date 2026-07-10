@@ -33,6 +33,12 @@ abstract class DataSourceViewServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $0.QueryTableMetaRequest request);
   $async.Future<$0.QueryViewResponse> queryView(
       $pb.ServerContext ctx, $0.QueryViewRequest request);
+  $async.Future<$0.InsertToViewResponse> insertToView(
+      $pb.ServerContext ctx, $0.InsertToViewRequest request);
+  $async.Future<$0.UpdateToViewResponse> updateToView(
+      $pb.ServerContext ctx, $0.UpdateToViewRequest request);
+  $async.Future<$0.DeleteToViewResponse> deleteToView(
+      $pb.ServerContext ctx, $0.DeleteToViewRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -48,6 +54,12 @@ abstract class DataSourceViewServiceBase extends $pb.GeneratedService {
         return $0.QueryTableMetaRequest();
       case 'QueryView':
         return $0.QueryViewRequest();
+      case 'InsertToView':
+        return $0.InsertToViewRequest();
+      case 'UpdateToView':
+        return $0.UpdateToViewRequest();
+      case 'DeleteToView':
+        return $0.DeleteToViewRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -70,6 +82,12 @@ abstract class DataSourceViewServiceBase extends $pb.GeneratedService {
         return queryTableMeta(ctx, request as $0.QueryTableMetaRequest);
       case 'QueryView':
         return queryView(ctx, request as $0.QueryViewRequest);
+      case 'InsertToView':
+        return insertToView(ctx, request as $0.InsertToViewRequest);
+      case 'UpdateToView':
+        return updateToView(ctx, request as $0.UpdateToViewRequest);
+      case 'DeleteToView':
+        return deleteToView(ctx, request as $0.DeleteToViewRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

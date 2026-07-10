@@ -44,6 +44,16 @@ message RemoveMenuResponse {
   string message = 2;
 }
 
+message ModifyMenuRequest {
+  string session_id = 1;
+  Menu menu = 2;
+}
+
+message ModifyMenuResponse {
+  int32 code = 1;
+  string message = 2;
+}
+
 message LoadMenuTreeRequest {
   string session_id = 1;
 }
@@ -72,6 +82,9 @@ service MenuService {
 
   // @path=/api/v1/remove_menu
   rpc RemoveMenu(RemoveMenuRequest) returns (RemoveMenuResponse) {}
+
+  // @path=/api/v1/modify_menu
+  rpc ModifyMenu(ModifyMenuRequest) returns (ModifyMenuResponse) {}
 
   // @path=/api/v1/load_menu_tree
   rpc LoadMenuTree(LoadMenuTreeRequest) returns (LoadMenuTreeResponse) {}

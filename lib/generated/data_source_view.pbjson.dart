@@ -490,6 +490,180 @@ final $typed_data.Uint8List queryViewResponseDescriptor = $convert.base64Decode(
     'cnkSEAoDa2V5GAEgASgJUgNrZXkSNQoFdmFsdWUYAiABKAsyHy5jc2hhcnBfYmFja2VuZC5TdG'
     '9yZUJ5RGF0YVR5cGVSBXZhbHVlOgI4AQ==');
 
+@$core.Deprecated('Use insertToViewRequestDescriptor instead')
+const InsertToViewRequest$json = {
+  '1': 'InsertToViewRequest',
+  '2': [
+    {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
+    {'1': 'view_id', '3': 2, '4': 1, '5': 4, '10': 'viewId'},
+    {
+      '1': 'data',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.csharp_backend.InsertToViewRequest.DataEntry',
+      '10': 'data'
+    },
+  ],
+  '3': [InsertToViewRequest_DataEntry$json],
+};
+
+@$core.Deprecated('Use insertToViewRequestDescriptor instead')
+const InsertToViewRequest_DataEntry$json = {
+  '1': 'DataEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {
+      '1': 'value',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.csharp_backend.StoreByDataType',
+      '10': 'value'
+    },
+  ],
+  '7': {'7': true},
+};
+
+/// Descriptor for `InsertToViewRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List insertToViewRequestDescriptor = $convert.base64Decode(
+    'ChNJbnNlcnRUb1ZpZXdSZXF1ZXN0Eh0KCnNlc3Npb25faWQYASABKAlSCXNlc3Npb25JZBIXCg'
+    'd2aWV3X2lkGAIgASgEUgZ2aWV3SWQSQQoEZGF0YRgDIAMoCzItLmNzaGFycF9iYWNrZW5kLklu'
+    'c2VydFRvVmlld1JlcXVlc3QuRGF0YUVudHJ5UgRkYXRhGlgKCURhdGFFbnRyeRIQCgNrZXkYAS'
+    'ABKAlSA2tleRI1CgV2YWx1ZRgCIAEoCzIfLmNzaGFycF9iYWNrZW5kLlN0b3JlQnlEYXRhVHlw'
+    'ZVIFdmFsdWU6AjgB');
+
+@$core.Deprecated('Use insertToViewResponseDescriptor instead')
+const InsertToViewResponse$json = {
+  '1': 'InsertToViewResponse',
+  '2': [
+    {'1': 'code', '3': 1, '4': 1, '5': 5, '10': 'code'},
+    {'1': 'message', '3': 2, '4': 1, '5': 9, '10': 'message'},
+    {'1': 'inserted_count', '3': 3, '4': 1, '5': 4, '10': 'insertedCount'},
+  ],
+};
+
+/// Descriptor for `InsertToViewResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List insertToViewResponseDescriptor = $convert.base64Decode(
+    'ChRJbnNlcnRUb1ZpZXdSZXNwb25zZRISCgRjb2RlGAEgASgFUgRjb2RlEhgKB21lc3NhZ2UYAi'
+    'ABKAlSB21lc3NhZ2USJQoOaW5zZXJ0ZWRfY291bnQYAyABKARSDWluc2VydGVkQ291bnQ=');
+
+@$core.Deprecated('Use updateToViewRequestDescriptor instead')
+const UpdateToViewRequest$json = {
+  '1': 'UpdateToViewRequest',
+  '2': [
+    {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
+    {'1': 'view_id', '3': 2, '4': 1, '5': 4, '10': 'viewId'},
+    {
+      '1': 'data',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.csharp_backend.UpdateToViewRequest.DataEntry',
+      '10': 'data'
+    },
+  ],
+  '3': [UpdateToViewRequest_DataEntry$json],
+};
+
+@$core.Deprecated('Use updateToViewRequestDescriptor instead')
+const UpdateToViewRequest_DataEntry$json = {
+  '1': 'DataEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {
+      '1': 'value',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.csharp_backend.StoreByDataType',
+      '10': 'value'
+    },
+  ],
+  '7': {'7': true},
+};
+
+/// Descriptor for `UpdateToViewRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List updateToViewRequestDescriptor = $convert.base64Decode(
+    'ChNVcGRhdGVUb1ZpZXdSZXF1ZXN0Eh0KCnNlc3Npb25faWQYASABKAlSCXNlc3Npb25JZBIXCg'
+    'd2aWV3X2lkGAIgASgEUgZ2aWV3SWQSQQoEZGF0YRgDIAMoCzItLmNzaGFycF9iYWNrZW5kLlVw'
+    'ZGF0ZVRvVmlld1JlcXVlc3QuRGF0YUVudHJ5UgRkYXRhGlgKCURhdGFFbnRyeRIQCgNrZXkYAS'
+    'ABKAlSA2tleRI1CgV2YWx1ZRgCIAEoCzIfLmNzaGFycF9iYWNrZW5kLlN0b3JlQnlEYXRhVHlw'
+    'ZVIFdmFsdWU6AjgB');
+
+@$core.Deprecated('Use updateToViewResponseDescriptor instead')
+const UpdateToViewResponse$json = {
+  '1': 'UpdateToViewResponse',
+  '2': [
+    {'1': 'code', '3': 1, '4': 1, '5': 5, '10': 'code'},
+    {'1': 'message', '3': 2, '4': 1, '5': 9, '10': 'message'},
+    {'1': 'updated_count', '3': 3, '4': 1, '5': 4, '10': 'updatedCount'},
+  ],
+};
+
+/// Descriptor for `UpdateToViewResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List updateToViewResponseDescriptor = $convert.base64Decode(
+    'ChRVcGRhdGVUb1ZpZXdSZXNwb25zZRISCgRjb2RlGAEgASgFUgRjb2RlEhgKB21lc3NhZ2UYAi'
+    'ABKAlSB21lc3NhZ2USIwoNdXBkYXRlZF9jb3VudBgDIAEoBFIMdXBkYXRlZENvdW50');
+
+@$core.Deprecated('Use deleteToViewRequestDescriptor instead')
+const DeleteToViewRequest$json = {
+  '1': 'DeleteToViewRequest',
+  '2': [
+    {'1': 'session_id', '3': 1, '4': 1, '5': 9, '10': 'sessionId'},
+    {'1': 'view_id', '3': 2, '4': 1, '5': 4, '10': 'viewId'},
+    {
+      '1': 'data',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.csharp_backend.DeleteToViewRequest.DataEntry',
+      '10': 'data'
+    },
+  ],
+  '3': [DeleteToViewRequest_DataEntry$json],
+};
+
+@$core.Deprecated('Use deleteToViewRequestDescriptor instead')
+const DeleteToViewRequest_DataEntry$json = {
+  '1': 'DataEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {
+      '1': 'value',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.csharp_backend.StoreByDataType',
+      '10': 'value'
+    },
+  ],
+  '7': {'7': true},
+};
+
+/// Descriptor for `DeleteToViewRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteToViewRequestDescriptor = $convert.base64Decode(
+    'ChNEZWxldGVUb1ZpZXdSZXF1ZXN0Eh0KCnNlc3Npb25faWQYASABKAlSCXNlc3Npb25JZBIXCg'
+    'd2aWV3X2lkGAIgASgEUgZ2aWV3SWQSQQoEZGF0YRgDIAMoCzItLmNzaGFycF9iYWNrZW5kLkRl'
+    'bGV0ZVRvVmlld1JlcXVlc3QuRGF0YUVudHJ5UgRkYXRhGlgKCURhdGFFbnRyeRIQCgNrZXkYAS'
+    'ABKAlSA2tleRI1CgV2YWx1ZRgCIAEoCzIfLmNzaGFycF9iYWNrZW5kLlN0b3JlQnlEYXRhVHlw'
+    'ZVIFdmFsdWU6AjgB');
+
+@$core.Deprecated('Use deleteToViewResponseDescriptor instead')
+const DeleteToViewResponse$json = {
+  '1': 'DeleteToViewResponse',
+  '2': [
+    {'1': 'code', '3': 1, '4': 1, '5': 5, '10': 'code'},
+    {'1': 'message', '3': 2, '4': 1, '5': 9, '10': 'message'},
+    {'1': 'deleted_count', '3': 3, '4': 1, '5': 4, '10': 'deletedCount'},
+  ],
+};
+
+/// Descriptor for `DeleteToViewResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteToViewResponseDescriptor = $convert.base64Decode(
+    'ChREZWxldGVUb1ZpZXdSZXNwb25zZRISCgRjb2RlGAEgASgFUgRjb2RlEhgKB21lc3NhZ2UYAi'
+    'ABKAlSB21lc3NhZ2USIwoNZGVsZXRlZF9jb3VudBgDIAEoBFIMZGVsZXRlZENvdW50');
+
 const $core.Map<$core.String, $core.dynamic> DataSourceViewServiceBase$json = {
   '1': 'DataSourceViewService',
   '2': [
@@ -529,6 +703,24 @@ const $core.Map<$core.String, $core.dynamic> DataSourceViewServiceBase$json = {
       '3': '.csharp_backend.QueryViewResponse',
       '4': {}
     },
+    {
+      '1': 'InsertToView',
+      '2': '.csharp_backend.InsertToViewRequest',
+      '3': '.csharp_backend.InsertToViewResponse',
+      '4': {}
+    },
+    {
+      '1': 'UpdateToView',
+      '2': '.csharp_backend.UpdateToViewRequest',
+      '3': '.csharp_backend.UpdateToViewResponse',
+      '4': {}
+    },
+    {
+      '1': 'DeleteToView',
+      '2': '.csharp_backend.DeleteToViewRequest',
+      '3': '.csharp_backend.DeleteToViewResponse',
+      '4': {}
+    },
   ],
 };
 
@@ -559,6 +751,18 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.csharp_backend.QueryViewResponse.DataEntry':
       QueryViewResponse_DataEntry$json,
   '.csharp_backend.StoreByDataType': StoreByDataType$json,
+  '.csharp_backend.InsertToViewRequest': InsertToViewRequest$json,
+  '.csharp_backend.InsertToViewRequest.DataEntry':
+      InsertToViewRequest_DataEntry$json,
+  '.csharp_backend.InsertToViewResponse': InsertToViewResponse$json,
+  '.csharp_backend.UpdateToViewRequest': UpdateToViewRequest$json,
+  '.csharp_backend.UpdateToViewRequest.DataEntry':
+      UpdateToViewRequest_DataEntry$json,
+  '.csharp_backend.UpdateToViewResponse': UpdateToViewResponse$json,
+  '.csharp_backend.DeleteToViewRequest': DeleteToViewRequest$json,
+  '.csharp_backend.DeleteToViewRequest.DataEntry':
+      DeleteToViewRequest_DataEntry$json,
+  '.csharp_backend.DeleteToViewResponse': DeleteToViewResponse$json,
 };
 
 /// Descriptor for `DataSourceViewService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -574,4 +778,9 @@ final $typed_data.Uint8List dataSourceViewServiceDescriptor = $convert.base64Dec
     'ZC5SZW1vdmVEYXRhU291cmNlVmlld1Jlc3BvbnNlIgASYQoOUXVlcnlUYWJsZU1ldGESJS5jc2'
     'hhcnBfYmFja2VuZC5RdWVyeVRhYmxlTWV0YVJlcXVlc3QaJi5jc2hhcnBfYmFja2VuZC5RdWVy'
     'eVRhYmxlTWV0YVJlc3BvbnNlIgASUgoJUXVlcnlWaWV3EiAuY3NoYXJwX2JhY2tlbmQuUXVlcn'
-    'lWaWV3UmVxdWVzdBohLmNzaGFycF9iYWNrZW5kLlF1ZXJ5Vmlld1Jlc3BvbnNlIgA=');
+    'lWaWV3UmVxdWVzdBohLmNzaGFycF9iYWNrZW5kLlF1ZXJ5Vmlld1Jlc3BvbnNlIgASWwoMSW5z'
+    'ZXJ0VG9WaWV3EiMuY3NoYXJwX2JhY2tlbmQuSW5zZXJ0VG9WaWV3UmVxdWVzdBokLmNzaGFycF'
+    '9iYWNrZW5kLkluc2VydFRvVmlld1Jlc3BvbnNlIgASWwoMVXBkYXRlVG9WaWV3EiMuY3NoYXJw'
+    'X2JhY2tlbmQuVXBkYXRlVG9WaWV3UmVxdWVzdBokLmNzaGFycF9iYWNrZW5kLlVwZGF0ZVRvVm'
+    'lld1Jlc3BvbnNlIgASWwoMRGVsZXRlVG9WaWV3EiMuY3NoYXJwX2JhY2tlbmQuRGVsZXRlVG9W'
+    'aWV3UmVxdWVzdBokLmNzaGFycF9iYWNrZW5kLkRlbGV0ZVRvVmlld1Jlc3BvbnNlIgA=');

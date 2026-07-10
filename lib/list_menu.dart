@@ -24,13 +24,34 @@ class _ListMenuPageState extends State<ListMenuPage> {
   bool _sortAscending = true;
 
   static const List<String> _colLabels = [
-    'Menu ID', 'Menu Name', 'Parent ID', 'Role ID', 'Link', 'Target', 'Bit Flags', 'Actions',
+    'Menu ID',
+    'Menu Name',
+    'Parent ID',
+    'Role ID',
+    'Link',
+    'Target',
+    'Bit Flags',
+    'Actions',
   ];
   static const List<double> _minColWidths = [
-    80.0, 120.0, 80.0, 80.0, 160.0, 100.0, 80.0, 80.0,
+    80.0,
+    120.0,
+    80.0,
+    80.0,
+    160.0,
+    100.0,
+    80.0,
+    80.0,
   ];
   final List<double> _colWidths = [
-    90.0, 160.0, 90.0, 80.0, 200.0, 100.0, 90.0, 90.0,
+    90.0,
+    160.0,
+    90.0,
+    80.0,
+    200.0,
+    100.0,
+    90.0,
+    90.0,
   ];
 
   final _headerHorizCtrl = ScrollController();
@@ -55,14 +76,18 @@ class _ListMenuPageState extends State<ListMenuPage> {
   void _onHeaderScroll() {
     if (_syncingScroll) return;
     _syncingScroll = true;
-    if (_bodyHorizCtrl.hasClients) _bodyHorizCtrl.jumpTo(_headerHorizCtrl.offset);
+    if (_bodyHorizCtrl.hasClients) {
+      _bodyHorizCtrl.jumpTo(_headerHorizCtrl.offset);
+    }
     _syncingScroll = false;
   }
 
   void _onBodyScroll() {
     if (_syncingScroll) return;
     _syncingScroll = true;
-    if (_headerHorizCtrl.hasClients) _headerHorizCtrl.jumpTo(_bodyHorizCtrl.offset);
+    if (_headerHorizCtrl.hasClients) {
+      _headerHorizCtrl.jumpTo(_bodyHorizCtrl.offset);
+    }
     _syncingScroll = false;
   }
 
@@ -110,7 +135,9 @@ class _ListMenuPageState extends State<ListMenuPage> {
   }
 
   void _onSortColumn(int colIndex) {
-    if (colIndex == _colLabels.length - 1) return; // Actions column is not sortable
+    if (colIndex == _colLabels.length - 1) {
+      return; // Actions column is not sortable
+    }
     setState(() {
       if (_sortColumnIndex == colIndex) {
         _sortAscending = !_sortAscending;
@@ -172,28 +199,33 @@ class _ListMenuPageState extends State<ListMenuPage> {
           _fetchMenus();
         } else {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(decoded.message.isNotEmpty
-                  ? decoded.message
-                  : 'Error (code: ${decoded.code})'),
-              backgroundColor: Colors.red,
-            ));
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  decoded.message.isNotEmpty
+                      ? decoded.message
+                      : 'Error (code: ${decoded.code})',
+                ),
+                backgroundColor: Colors.red,
+              ),
+            );
           }
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('HTTP ${response.statusCode}: ${response.body}'),
-            backgroundColor: Colors.red,
-          ));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('HTTP ${response.statusCode}: ${response.body}'),
+              backgroundColor: Colors.red,
+            ),
+          );
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.red,
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
       }
     }
   }
@@ -213,7 +245,10 @@ class _ListMenuPageState extends State<ListMenuPage> {
               padding: const EdgeInsets.all(16),
               child: SelectableText(
                 _errorMessage!,
-                style: const TextStyle(color: Colors.red, fontFamily: 'monospace'),
+                style: const TextStyle(
+                  color: Colors.red,
+                  fontFamily: 'monospace',
+                ),
               ),
             ),
           )
@@ -231,8 +266,17 @@ class _ListMenuPageState extends State<ListMenuPage> {
   void _showAddMenuDialog() {
     showDialog(
       context: context,
-      builder: (ctx) => _AddMenuDialog(
+      builder: (ctx) =>
+          _AddMenuDialog(session: widget.session, onSuccess: _fetchMenus),
+    );
+  }
+
+  void _showModifyMenuDialog(Menu menu) {
+    showDialog(
+      context: context,
+      builder: (ctx) => _ModifyMenuDialog(
         session: widget.session,
+        menu: menu,
         onSuccess: _fetchMenus,
       ),
     );
@@ -309,7 +353,9 @@ class _ListMenuPageState extends State<ListMenuPage> {
                       ),
                       if (isSorted)
                         Icon(
-                          _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
+                          _sortAscending
+                              ? Icons.arrow_upward
+                              : Icons.arrow_downward,
                           size: 13,
                           color: headerFg,
                         ),
@@ -371,38 +417,44 @@ class _ListMenuPageState extends State<ListMenuPage> {
   Widget _buildDataRow(Menu menu, int rowIndex) {
     final isEven = rowIndex % 2 == 0;
     final theme = Theme.of(context);
-    return Container(
-      height: 36,
-      color: isEven ? theme.colorScheme.surface : theme.colorScheme.surfaceContainerLow,
-      child: Row(
-        children: [
-          _cell(menu.menuId.toString(), 0),
-          _cell(menu.menuName, 1),
-          _cell(menu.parentId.toString(), 2),
-          _cell(menu.roleId.toString(), 3),
-          _cell(menu.link, 4),
-          _cell(menu.target, 5),
-          _cell(menu.bitFlags.toString(), 6),
-          SizedBox(
-            width: _colWidths[7],
-            height: 36,
-            child: Center(
-              child: SizedBox(
-                height: 26,
-                child: TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: theme.colorScheme.error,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onDoubleTap: _loading ? null : () => _showModifyMenuDialog(menu),
+      child: Container(
+        height: 36,
+        color: isEven
+            ? theme.colorScheme.surface
+            : theme.colorScheme.surfaceContainerLow,
+        child: Row(
+          children: [
+            _cell(menu.menuId.toString(), 0),
+            _cell(menu.menuName, 1),
+            _cell(menu.parentId.toString(), 2),
+            _cell(menu.roleId.toString(), 3),
+            _cell(menu.link, 4),
+            _cell(menu.target, 5),
+            _cell(menu.bitFlags.toString(), 6),
+            SizedBox(
+              width: _colWidths[7],
+              height: 36,
+              child: Center(
+                child: SizedBox(
+                  height: 26,
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: theme.colorScheme.error,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () => _removeMenu(menu.menuId),
+                    child: const Text('Remove', style: TextStyle(fontSize: 12)),
                   ),
-                  onPressed: () => _removeMenu(menu.menuId),
-                  child: const Text('Remove', style: TextStyle(fontSize: 12)),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -415,7 +467,10 @@ class _ListMenuPageState extends State<ListMenuPage> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: SelectableText(
           text,
-          style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurface),
+          style: TextStyle(
+            fontSize: 13,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
       ),
     );
@@ -426,7 +481,10 @@ class _ListMenuPageState extends State<ListMenuPage> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Text(
         'Total: ${_menus.length} record${_menus.length == 1 ? '' : 's'}',
-        style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.outline),
+        style: TextStyle(
+          fontSize: 13,
+          color: Theme.of(context).colorScheme.outline,
+        ),
       ),
     );
   }
@@ -538,9 +596,14 @@ class _AddMenuDialogState extends State<_AddMenuDialog> {
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
         controller: ctrl,
-        decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
         keyboardType: keyboardType,
-        validator: validator ?? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+        validator:
+            validator ??
+            (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
       ),
     );
   }
@@ -566,19 +629,26 @@ class _AddMenuDialogState extends State<_AddMenuDialog> {
                     ),
                   ),
                 _field('Menu Name', _menuNameCtrl),
-                _field('Parent ID', _parentIdCtrl,
-                    validator: _validateInt,
-                    keyboardType: TextInputType.number),
-                _field('Role ID', _roleIdCtrl,
-                    validator: _validateInt,
-                    keyboardType: TextInputType.number),
-                _field('Link', _linkCtrl,
-                    validator: (v) => null),
-                _field('Target', _targetCtrl,
-                    validator: (v) => null),
-                _field('Bit Flags', _bitFlagsCtrl,
-                    validator: _validateInt,
-                    keyboardType: TextInputType.number),
+                _field(
+                  'Parent ID',
+                  _parentIdCtrl,
+                  validator: _validateInt,
+                  keyboardType: TextInputType.number,
+                ),
+                _field(
+                  'Role ID',
+                  _roleIdCtrl,
+                  validator: _validateInt,
+                  keyboardType: TextInputType.number,
+                ),
+                _field('Link', _linkCtrl, validator: (v) => null),
+                _field('Target', _targetCtrl, validator: (v) => null),
+                _field(
+                  'Bit Flags',
+                  _bitFlagsCtrl,
+                  validator: _validateInt,
+                  keyboardType: TextInputType.number,
+                ),
               ],
             ),
           ),
@@ -598,6 +668,222 @@ class _AddMenuDialogState extends State<_AddMenuDialog> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Text('Add'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ModifyMenuDialog extends StatefulWidget {
+  const _ModifyMenuDialog({
+    required this.session,
+    required this.menu,
+    required this.onSuccess,
+  });
+
+  final AppSession session;
+  final Menu menu;
+  final VoidCallback onSuccess;
+
+  @override
+  State<_ModifyMenuDialog> createState() => _ModifyMenuDialogState();
+}
+
+class _ModifyMenuDialogState extends State<_ModifyMenuDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _menuNameCtrl;
+  late final TextEditingController _parentIdCtrl;
+  late final TextEditingController _roleIdCtrl;
+  late final TextEditingController _linkCtrl;
+  late final TextEditingController _targetCtrl;
+  late final TextEditingController _bitFlagsCtrl;
+
+  bool _submitting = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _menuNameCtrl = TextEditingController(text: widget.menu.menuName);
+    _parentIdCtrl = TextEditingController(
+      text: widget.menu.parentId.toString(),
+    );
+    _roleIdCtrl = TextEditingController(text: widget.menu.roleId.toString());
+    _linkCtrl = TextEditingController(text: widget.menu.link);
+    _targetCtrl = TextEditingController(text: widget.menu.target);
+    _bitFlagsCtrl = TextEditingController(
+      text: widget.menu.bitFlags.toString(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _menuNameCtrl.dispose();
+    _parentIdCtrl.dispose();
+    _roleIdCtrl.dispose();
+    _linkCtrl.dispose();
+    _targetCtrl.dispose();
+    _bitFlagsCtrl.dispose();
+    super.dispose();
+  }
+
+  String? _validateInt(String? v) {
+    if (v == null || v.trim().isEmpty) return 'Required';
+    if (int.tryParse(v.trim()) == null) return 'Must be an integer';
+    return null;
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final menu = Menu(
+        menuId: widget.menu.menuId,
+        menuName: _menuNameCtrl.text.trim(),
+        parentId: $fixnum.Int64(int.parse(_parentIdCtrl.text.trim())),
+        roleId: $fixnum.Int64(int.parse(_roleIdCtrl.text.trim())),
+        link: _linkCtrl.text.trim(),
+        target: _targetCtrl.text.trim(),
+        bitFlags: $fixnum.Int64(int.parse(_bitFlagsCtrl.text.trim())),
+      );
+
+      final request = ModifyMenuRequest(
+        sessionId: widget.session.sessionId,
+        menu: menu,
+      );
+
+      final baseUrl = widget.session.siteUrl;
+      final normalizedUrl = baseUrl.endsWith('/') ? baseUrl : '$baseUrl/';
+      final uri = Uri.parse(normalizedUrl).resolve('api/v1/modify_menu');
+
+      final response = await http.post(
+        uri,
+        headers: {'Content-Type': 'application/protobuf'},
+        body: request.writeToBuffer(),
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = ModifyMenuResponse.fromBuffer(response.bodyBytes);
+        if (decoded.code == 0) {
+          if (mounted) Navigator.of(context).pop();
+          widget.onSuccess();
+        } else {
+          setState(() {
+            _errorMessage = decoded.message.isNotEmpty
+                ? decoded.message
+                : 'Error (code: ${decoded.code})';
+          });
+        }
+      } else {
+        setState(() {
+          _errorMessage = 'HTTP ${response.statusCode}: ${response.body}';
+        });
+      }
+    } catch (e) {
+      setState(() => _errorMessage = 'Error: $e');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Widget _field(
+    String label,
+    TextEditingController ctrl, {
+    String? Function(String?)? validator,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: ctrl,
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+        keyboardType: keyboardType,
+        validator:
+            validator ??
+            (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Modify Menu'),
+      content: SizedBox(
+        width: 420,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      _errorMessage!,
+                      style: const TextStyle(color: Colors.red, fontSize: 13),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TextFormField(
+                    initialValue: widget.menu.menuId.toString(),
+                    enabled: false,
+                    decoration: const InputDecoration(
+                      labelText: 'Menu ID',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                _field('Menu Name', _menuNameCtrl),
+                _field(
+                  'Parent ID',
+                  _parentIdCtrl,
+                  validator: _validateInt,
+                  keyboardType: TextInputType.number,
+                ),
+                _field(
+                  'Role ID',
+                  _roleIdCtrl,
+                  validator: _validateInt,
+                  keyboardType: TextInputType.number,
+                ),
+                _field('Link', _linkCtrl, validator: (v) => null),
+                _field('Target', _targetCtrl, validator: (v) => null),
+                _field(
+                  'Bit Flags',
+                  _bitFlagsCtrl,
+                  validator: _validateInt,
+                  keyboardType: TextInputType.number,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _submitting ? null : _submit,
+          child: _submitting
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Modify'),
         ),
       ],
     );

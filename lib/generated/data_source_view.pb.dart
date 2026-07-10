@@ -1466,6 +1466,483 @@ class QueryViewResponse extends $pb.GeneratedMessage {
   void clearTotalCount() => $_clearField(5);
 }
 
+class InsertToViewRequest extends $pb.GeneratedMessage {
+  factory InsertToViewRequest({
+    $core.String? sessionId,
+    $fixnum.Int64? viewId,
+    $core.Iterable<$core.MapEntry<$core.String, StoreByDataType>>? data,
+  }) {
+    final result = create();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (viewId != null) result.viewId = viewId;
+    if (data != null) result.data.addEntries(data);
+    return result;
+  }
+
+  InsertToViewRequest._();
+
+  factory InsertToViewRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory InsertToViewRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'InsertToViewRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..a<$fixnum.Int64>(2, _omitFieldNames ? '' : 'viewId', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..m<$core.String, StoreByDataType>(3, _omitFieldNames ? '' : 'data',
+        entryClassName: 'InsertToViewRequest.DataEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OM,
+        valueCreator: StoreByDataType.create,
+        valueDefaultOrMaker: StoreByDataType.getDefault,
+        packageName: const $pb.PackageName('csharp_backend'))
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  InsertToViewRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  InsertToViewRequest copyWith(void Function(InsertToViewRequest) updates) =>
+      super.copyWith((message) => updates(message as InsertToViewRequest))
+          as InsertToViewRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static InsertToViewRequest create() => InsertToViewRequest._();
+  @$core.override
+  InsertToViewRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static InsertToViewRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<InsertToViewRequest>(create);
+  static InsertToViewRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get viewId => $_getI64(1);
+  @$pb.TagNumber(2)
+  set viewId($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasViewId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearViewId() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbMap<$core.String, StoreByDataType> get data => $_getMap(2);
+}
+
+class InsertToViewResponse extends $pb.GeneratedMessage {
+  factory InsertToViewResponse({
+    $core.int? code,
+    $core.String? message,
+    $fixnum.Int64? insertedCount,
+  }) {
+    final result = create();
+    if (code != null) result.code = code;
+    if (message != null) result.message = message;
+    if (insertedCount != null) result.insertedCount = insertedCount;
+    return result;
+  }
+
+  InsertToViewResponse._();
+
+  factory InsertToViewResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory InsertToViewResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'InsertToViewResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'code')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..a<$fixnum.Int64>(
+        3, _omitFieldNames ? '' : 'insertedCount', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  InsertToViewResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  InsertToViewResponse copyWith(void Function(InsertToViewResponse) updates) =>
+      super.copyWith((message) => updates(message as InsertToViewResponse))
+          as InsertToViewResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static InsertToViewResponse create() => InsertToViewResponse._();
+  @$core.override
+  InsertToViewResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static InsertToViewResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<InsertToViewResponse>(create);
+  static InsertToViewResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get code => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set code($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCode() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get insertedCount => $_getI64(2);
+  @$pb.TagNumber(3)
+  set insertedCount($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasInsertedCount() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearInsertedCount() => $_clearField(3);
+}
+
+class UpdateToViewRequest extends $pb.GeneratedMessage {
+  factory UpdateToViewRequest({
+    $core.String? sessionId,
+    $fixnum.Int64? viewId,
+    $core.Iterable<$core.MapEntry<$core.String, StoreByDataType>>? data,
+  }) {
+    final result = create();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (viewId != null) result.viewId = viewId;
+    if (data != null) result.data.addEntries(data);
+    return result;
+  }
+
+  UpdateToViewRequest._();
+
+  factory UpdateToViewRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory UpdateToViewRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UpdateToViewRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..a<$fixnum.Int64>(2, _omitFieldNames ? '' : 'viewId', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..m<$core.String, StoreByDataType>(3, _omitFieldNames ? '' : 'data',
+        entryClassName: 'UpdateToViewRequest.DataEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OM,
+        valueCreator: StoreByDataType.create,
+        valueDefaultOrMaker: StoreByDataType.getDefault,
+        packageName: const $pb.PackageName('csharp_backend'))
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpdateToViewRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpdateToViewRequest copyWith(void Function(UpdateToViewRequest) updates) =>
+      super.copyWith((message) => updates(message as UpdateToViewRequest))
+          as UpdateToViewRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static UpdateToViewRequest create() => UpdateToViewRequest._();
+  @$core.override
+  UpdateToViewRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static UpdateToViewRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UpdateToViewRequest>(create);
+  static UpdateToViewRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get viewId => $_getI64(1);
+  @$pb.TagNumber(2)
+  set viewId($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasViewId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearViewId() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbMap<$core.String, StoreByDataType> get data => $_getMap(2);
+}
+
+class UpdateToViewResponse extends $pb.GeneratedMessage {
+  factory UpdateToViewResponse({
+    $core.int? code,
+    $core.String? message,
+    $fixnum.Int64? updatedCount,
+  }) {
+    final result = create();
+    if (code != null) result.code = code;
+    if (message != null) result.message = message;
+    if (updatedCount != null) result.updatedCount = updatedCount;
+    return result;
+  }
+
+  UpdateToViewResponse._();
+
+  factory UpdateToViewResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory UpdateToViewResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UpdateToViewResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'code')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..a<$fixnum.Int64>(
+        3, _omitFieldNames ? '' : 'updatedCount', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpdateToViewResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpdateToViewResponse copyWith(void Function(UpdateToViewResponse) updates) =>
+      super.copyWith((message) => updates(message as UpdateToViewResponse))
+          as UpdateToViewResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static UpdateToViewResponse create() => UpdateToViewResponse._();
+  @$core.override
+  UpdateToViewResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static UpdateToViewResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UpdateToViewResponse>(create);
+  static UpdateToViewResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get code => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set code($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCode() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get updatedCount => $_getI64(2);
+  @$pb.TagNumber(3)
+  set updatedCount($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUpdatedCount() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUpdatedCount() => $_clearField(3);
+}
+
+class DeleteToViewRequest extends $pb.GeneratedMessage {
+  factory DeleteToViewRequest({
+    $core.String? sessionId,
+    $fixnum.Int64? viewId,
+    $core.Iterable<$core.MapEntry<$core.String, StoreByDataType>>? data,
+  }) {
+    final result = create();
+    if (sessionId != null) result.sessionId = sessionId;
+    if (viewId != null) result.viewId = viewId;
+    if (data != null) result.data.addEntries(data);
+    return result;
+  }
+
+  DeleteToViewRequest._();
+
+  factory DeleteToViewRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DeleteToViewRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteToViewRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'sessionId')
+    ..a<$fixnum.Int64>(2, _omitFieldNames ? '' : 'viewId', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..m<$core.String, StoreByDataType>(3, _omitFieldNames ? '' : 'data',
+        entryClassName: 'DeleteToViewRequest.DataEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OM,
+        valueCreator: StoreByDataType.create,
+        valueDefaultOrMaker: StoreByDataType.getDefault,
+        packageName: const $pb.PackageName('csharp_backend'))
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteToViewRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteToViewRequest copyWith(void Function(DeleteToViewRequest) updates) =>
+      super.copyWith((message) => updates(message as DeleteToViewRequest))
+          as DeleteToViewRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DeleteToViewRequest create() => DeleteToViewRequest._();
+  @$core.override
+  DeleteToViewRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static DeleteToViewRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteToViewRequest>(create);
+  static DeleteToViewRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get sessionId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set sessionId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSessionId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSessionId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get viewId => $_getI64(1);
+  @$pb.TagNumber(2)
+  set viewId($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasViewId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearViewId() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbMap<$core.String, StoreByDataType> get data => $_getMap(2);
+}
+
+class DeleteToViewResponse extends $pb.GeneratedMessage {
+  factory DeleteToViewResponse({
+    $core.int? code,
+    $core.String? message,
+    $fixnum.Int64? deletedCount,
+  }) {
+    final result = create();
+    if (code != null) result.code = code;
+    if (message != null) result.message = message;
+    if (deletedCount != null) result.deletedCount = deletedCount;
+    return result;
+  }
+
+  DeleteToViewResponse._();
+
+  factory DeleteToViewResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory DeleteToViewResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteToViewResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'csharp_backend'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'code')
+    ..aOS(2, _omitFieldNames ? '' : 'message')
+    ..a<$fixnum.Int64>(
+        3, _omitFieldNames ? '' : 'deletedCount', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteToViewResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteToViewResponse copyWith(void Function(DeleteToViewResponse) updates) =>
+      super.copyWith((message) => updates(message as DeleteToViewResponse))
+          as DeleteToViewResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static DeleteToViewResponse create() => DeleteToViewResponse._();
+  @$core.override
+  DeleteToViewResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static DeleteToViewResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteToViewResponse>(create);
+  static DeleteToViewResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get code => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set code($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCode() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCode() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get message => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set message($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMessage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMessage() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get deletedCount => $_getI64(2);
+  @$pb.TagNumber(3)
+  set deletedCount($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDeletedCount() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDeletedCount() => $_clearField(3);
+}
+
 class DataSourceViewServiceApi {
   final $pb.RpcClient _client;
 
@@ -1506,6 +1983,24 @@ class DataSourceViewServiceApi {
           $pb.ClientContext? ctx, QueryViewRequest request) =>
       _client.invoke<QueryViewResponse>(ctx, 'DataSourceViewService',
           'QueryView', request, QueryViewResponse());
+
+  /// @path=/api/v1/insert_to_view
+  $async.Future<InsertToViewResponse> insertToView(
+          $pb.ClientContext? ctx, InsertToViewRequest request) =>
+      _client.invoke<InsertToViewResponse>(ctx, 'DataSourceViewService',
+          'InsertToView', request, InsertToViewResponse());
+
+  /// @path=/api/v1/update_to_view
+  $async.Future<UpdateToViewResponse> updateToView(
+          $pb.ClientContext? ctx, UpdateToViewRequest request) =>
+      _client.invoke<UpdateToViewResponse>(ctx, 'DataSourceViewService',
+          'UpdateToView', request, UpdateToViewResponse());
+
+  /// @path=/api/v1/delete_to_view
+  $async.Future<DeleteToViewResponse> deleteToView(
+          $pb.ClientContext? ctx, DeleteToViewRequest request) =>
+      _client.invoke<DeleteToViewResponse>(ctx, 'DataSourceViewService',
+          'DeleteToView', request, DeleteToViewResponse());
 }
 
 const $core.bool _omitFieldNames =

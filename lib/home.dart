@@ -28,6 +28,7 @@ class _TabEntry {
     required this.title,
     required this.link,
     required this.isLink,
+    this.target = '',
     this.child,
   });
 
@@ -35,10 +36,13 @@ class _TabEntry {
   final String title;
   final String link;
   final bool isLink;
+  final String target;
   final Widget? child;
 }
 
 class _HomePageState extends State<HomePage> {
+  final GlobalKey<MenuSidebarState> _menuSidebarKey =
+      GlobalKey<MenuSidebarState>();
   double? _sidebarWidth;
   bool _sidebarVisible = true;
   final List<_TabEntry> _tabs = [];
@@ -73,7 +77,13 @@ class _HomePageState extends State<HomePage> {
       final exists = _tabs.any((t) => t.id == id);
       if (!exists) {
         _tabs.add(
-          _TabEntry(id: id, title: node.menuName, link: link, isLink: isLink),
+          _TabEntry(
+            id: id,
+            title: node.menuName,
+            link: link,
+            isLink: isLink,
+            target: node.target.trim(),
+          ),
         );
       }
       _activeTabId = id;
@@ -172,6 +182,7 @@ class _HomePageState extends State<HomePage> {
           _buildSidebarHeader(theme),
           Expanded(
             child: MenuSidebar(
+              key: _menuSidebarKey,
               session: widget.session,
               onSelected: _handleMenuSelected,
             ),
@@ -203,6 +214,22 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
+          Tooltip(
+            message: 'Refresh menu',
+            child: InkWell(
+              onTap: () => _menuSidebarKey.currentState?.reload(),
+              borderRadius: BorderRadius.circular(4),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
+                  Icons.refresh,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
           Tooltip(
             message: 'Hide sidebar',
             child: InkWell(
@@ -271,6 +298,7 @@ class _HomePageState extends State<HomePage> {
     final page = buildRouteWidget(
       tab.link,
       widget.session,
+      target: tab.target,
       onBrowseDataSourceView: _openDataSourceViewBrowser,
     );
     if (page != null) return page;
